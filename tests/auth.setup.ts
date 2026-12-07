@@ -35,7 +35,7 @@ async function ensureSingleStudentAuthenticated(
           baseURL: BASE_URL,
         });
         const probePage = await probeContext.newPage();
-        await probePage.goto('students/landing', { timeout: 10000 });
+        await probePage.goto('index.php/students/landing', { timeout: 10000 });
         await probePage.waitForLoadState('domcontentloaded');
 
         if (probePage.url().includes('students/landing')) {

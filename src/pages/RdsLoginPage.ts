@@ -2,6 +2,7 @@ import { Page, Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 import { RdsFacultyDashboardPage } from './RdsFacultyDashboardPage';
 import { RdsStudentLandingPage } from './RdsStudentLandingPage';
+import { RdsChairmanHomePage } from './RdsChairmanHomePage';
 
 export class RdsLoginPage extends BasePage {
   readonly usernameInput: Locator;
@@ -10,15 +11,22 @@ export class RdsLoginPage extends BasePage {
   readonly twoFaInput: Locator;
   readonly loginButton: Locator;
   readonly takeoverYesButton: Locator;
+  readonly alertBanner: Locator;
+  readonly forgotPasswordLink: Locator;
 
   constructor(page: Page) {
     super(page);
     this.usernameInput = this.page.getByRole('textbox', { name: /enter your username/i });
-    this.nextButton = this.page.getByRole('button', { name: 'Next' });
-    this.passwordInput = this.page.getByPlaceholder(/enter your password/i);
+    this.nextButton = this.page.getByRole('button', { name: /next/i });
+    this.passwordInput = this.page
+      .getByRole('textbox', { name: /enter your password/i })
+      .or(this.page.getByPlaceholder(/enter your password/i))
+      .first();
     this.twoFaInput = this.page.getByPlaceholder(/enter authentication code/i);
-    this.loginButton = this.page.getByRole('button', { name: 'Login' });
-    this.takeoverYesButton = this.page.getByRole('button', { name: 'Yes' });
+    this.loginButton = this.page.getByRole('button', { name: /login/i });
+    this.takeoverYesButton = this.page.getByRole('button', { name: /yes/i });
+    this.alertBanner = this.page.getByRole('alert');
+    this.forgotPasswordLink = this.page.getByRole('link', { name: /forgot your password\?/i }).first();
   }
 
   async goto(): Promise<void> {
@@ -37,13 +45,22 @@ export class RdsLoginPage extends BasePage {
     if (twofaCode !== undefined && (await this.twoFaInput.isVisible())) {
       await this.twoFaInput.fill(twofaCode);
     }
-    await this.loginButton.click();
+    await Promise.all([
+      this.page.waitForURL((url) => !url.toString().includes('common/login/preLogin'), { timeout: 15000 }).catch(() => {}),
+      this.loginButton.click(),
+    ]);
     await this.waitForReady();
 
     // If already logged in on another device/browser, confirm session takeover
     try {
-      if (await this.takeoverYesButton.waitFor({ state: 'visible', timeout: 3000 }).then(() => true).catch(() => false)) {
-        await this.takeoverYesButton.click();
+      if (
+        this.page.url().includes('confirmTakeover') ||
+        (await this.takeoverYesButton.waitFor({ state: 'visible', timeout: 2500 }).then(() => true).catch(() => false))
+      ) {
+        await Promise.all([
+          this.page.waitForURL((url) => !url.toString().includes('confirmTakeover'), { timeout: 15000 }).catch(() => {}),
+          this.takeoverYesButton.click(),
+        ]);
         await this.waitForReady();
       }
     } catch {
@@ -55,6 +72,12 @@ export class RdsLoginPage extends BasePage {
     await this.enterUsername(user.username);
     await this.enterPasswordAndSubmit(user.password);
     return new RdsFacultyDashboardPage(this.page);
+  }
+
+  async loginAsChairman(user: { username: string; password: string }): Promise<RdsChairmanHomePage> {
+    await this.enterUsername(user.username);
+    await this.enterPasswordAndSubmit(user.password);
+    return new RdsChairmanHomePage(this.page);
   }
 
   async loginAsStudent(user: {

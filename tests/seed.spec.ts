@@ -14,7 +14,7 @@ test.describe('RDS Portal Environment Baseline @smoke', () => {
     await expect(loginPage.usernameInput).toBeVisible();
     await expect(loginPage.usernameInput).toBeEmpty();
     await expect(loginPage.nextButton).toBeVisible();
-    await expect(loginPage.nextButton).toBeEnabled();
+    await expect(loginPage.nextButton).toBeDisabled();
 
     // Verify auxiliary elements
     await expect(loginPage.forgotPasswordLink).toBeVisible();

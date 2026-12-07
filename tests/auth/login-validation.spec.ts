@@ -3,18 +3,12 @@ import { LoginPage } from '../../src/pages/LoginPage';
 import { BASE_URL } from '../../src/utils/config';
 
 test.describe('RDS Authentication Validation & Navigation', () => {
-  test('empty username triggers required field constraint @validation', async ({ page }) => {
+  test('empty username keeps NEXT button disabled @validation', async ({ page }) => {
     const loginPage = new LoginPage(page);
     await loginPage.goto();
 
-    // Click Next with empty username
-    await loginPage.clickNext();
-
-    // Verify HTML5 required validation is triggered on username field
-    const isRequired = await loginPage.usernameInput.evaluate(
-      (el: HTMLInputElement) => el.validity.valueMissing
-    );
-    expect(isRequired).toBe(true);
+    await expect(loginPage.usernameInput).toBeEmpty();
+    await expect(loginPage.nextButton).toBeDisabled();
 
     // Verify URL does not navigate away
     await expect(page).toHaveURL(new RegExp(BASE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));

@@ -41,5 +41,14 @@
   "studentWith2FA": {
     "username": "2512570",
     "password": "123"
+  },
+  "advisingStudent1": {
+    "username": "2413417",
+    "password": "123",
+    "displayName": "Mahin Ahmad"
+  },
+  "advisingStudent2": {
+    "username": "2412570",
+    "password": "123"
   }
 }

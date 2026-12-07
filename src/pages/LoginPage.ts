@@ -14,14 +14,20 @@ export class LoginPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.usernameInput = page.getByPlaceholder('Please enter your username');
-    this.nextButton = page.getByRole('button', { name: 'Next' });
-    this.brandHeading = page.getByRole('heading', { name: 'RDS' });
-    this.forgotPasswordLink = page.getByRole('link', { name: 'Forgot your password?' });
-    this.serverTime = page.locator('#txt');
-    this.passwordInput = page.getByPlaceholder('Please enter your password');
-    this.loginSubmitButton = page.getByRole('button', { name: 'Login' });
-    this.sessionOverrideYesButton = page.getByRole('button', { name: 'Yes' });
+    this.usernameInput = page
+      .getByRole('textbox', { name: /enter your username/i })
+      .or(page.getByPlaceholder('Please enter your username'))
+      .first();
+    this.nextButton = page.getByRole('button', { name: /next/i });
+    this.brandHeading = page.getByRole('heading', { name: /RDS|North South University/i }).first();
+    this.forgotPasswordLink = page.getByRole('link', { name: 'Forgot your password?' }).first();
+    this.serverTime = page.locator('#txt, time').first();
+    this.passwordInput = page
+      .getByRole('textbox', { name: /enter your password/i })
+      .or(page.getByPlaceholder('Please enter your password'))
+      .first();
+    this.loginSubmitButton = page.getByRole('button', { name: /login/i });
+    this.sessionOverrideYesButton = page.getByRole('button', { name: /yes/i });
   }
 
   async goto(): Promise<void> {

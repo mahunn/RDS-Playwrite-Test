@@ -1,0 +1,30 @@
+{
+  "chairmen": {
+    "ece": {
+      "username": "chair.ece",
+      "password": "123",
+      "departmentLabel": "Dept. of ECE"
+    },
+    "mkt": {
+      "username": "chair.mkt",
+      "password": "123",
+      "departmentLabel": "MKT"
+    },
+    "bbt": {
+      "username": "chair.bbt",
+      "password": "123",
+      "departmentLabel": "BBT"
+    }
+  },
+  "semesterCode": "271",
+  "testCourse": {
+    "courseCode": "CSE115",
+    "section": "1"
+  },
+  "searchCourses": ["CSE323", "CSE499", "BEN205", "ACT202"],
+  "students": {
+    "primary": "2413417",
+    "secondary": "2412570",
+    "mat250Check": "2512570"
+  }
+}

@@ -25,6 +25,7 @@ import { RdsGradeHistoryPage } from './RdsGradeHistoryPage';
 import { RdsCourseWiseMarksPage } from './RdsCourseWiseMarksPage';
 import { RdsAttendancePage } from './RdsAttendancePage';
 import { RdsFacultyEvaluationPage } from './RdsFacultyEvaluationPage';
+import { RdsCourseRequestPage } from './RdsCourseRequestPage';
 import studentData from '../../tests/data/rds-student-data.json';
 
 export class RdsStudentLandingPage extends BasePage {
@@ -65,6 +66,8 @@ export class RdsStudentLandingPage extends BasePage {
   readonly cgpaIndicator: Locator;
   readonly creditsIndicator: Locator;
   readonly logoutLink: Locator;
+  readonly courseRequestMenuLink: Locator;
+  readonly codeOfConductLink: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -105,10 +108,12 @@ export class RdsStudentLandingPage extends BasePage {
     this.cgpaIndicator = page.locator('div:has-text("CGPA")').last();
     this.creditsIndicator = page.locator('div:has-text("Credits passed")').last();
     this.logoutLink = this.page.getByRole('link', { name: 'Logout' });
+    this.courseRequestMenuLink = this.page.getByRole('link', { name: /Course Request/i });
+    this.codeOfConductLink = this.page.getByRole('link', { name: /Student's code of conduct during examinations/i });
   }
 
   async goto(user?: { username: string; password: string; twofaCode?: string }): Promise<void> {
-    await this.page.goto('students/landing');
+    await this.page.goto('index.php/students/landing');
     await this.waitForReady();
 
     // If redirected to login due to session timeout or server-side invalidation
@@ -321,6 +326,12 @@ export class RdsStudentLandingPage extends BasePage {
     ]);
     await this.waitForReady();
     return new RdsFacultyEvaluationPage(this.page);
+  }
+
+  async navigateToCourseRequest(): Promise<RdsCourseRequestPage> {
+    await this.courseRequestMenuLink.click();
+    await this.waitForReady();
+    return new RdsCourseRequestPage(this.page);
   }
 
   async logout(): Promise<void> {
