@@ -52,6 +52,12 @@ test.describe('Chairman > Advising Window (Search, Add/Drop, MAT250 & Responsive
       const bioBtn = advisingPage.offeredCoursesRegion.getByRole('button', { name: /^BIO202L\./i }).first();
       if (await bioBtn.isVisible().catch(() => false)) {
         await bioBtn.dblclick();
+        const prereqDialog = page.getByRole('dialog');
+        if (await prereqDialog.isVisible().catch(() => false)) {
+          await expect(prereqDialog).toHaveCount(1);
+          await prereqDialog.getByRole('button', { name: 'Cancel' }).click();
+          await expect(prereqDialog).not.toBeVisible();
+        }
       }
       await advisingPage.filterCourses('');
       await expect(advisingPage.courseSearchInput).toBeEditable();

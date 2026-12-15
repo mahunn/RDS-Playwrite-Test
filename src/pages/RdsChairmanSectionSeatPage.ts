@@ -25,7 +25,7 @@ export class RdsChairmanSectionSeatPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.pageHeading = page.getByRole('heading', { name: 'Section Seat Capacity (Section Wise)' });
+    this.pageHeading = page.getByRole('heading', { name: /Seats\s*[–-]\s*one section/i });
     this.semesterSelect = page.getByLabel('Semester');
     this.courseInput = page.getByRole('textbox', { name: 'Course' });
     this.sectionInput = page.getByRole('spinbutton', { name: 'Section' });

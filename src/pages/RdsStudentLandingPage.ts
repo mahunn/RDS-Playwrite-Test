@@ -21,11 +21,11 @@ import { RdsWaiverCoursePage } from './RdsWaiverCoursePage';
 import { RdsWritingCenterPage } from './RdsWritingCenterPage';
 import { RdsApplicationStatusPage } from './RdsApplicationStatusPage';
 import { RdsSmsHistoryPage } from './RdsSmsHistoryPage';
+import { RdsCourseRequestPage } from './RdsCourseRequestPage';
 import { RdsGradeHistoryPage } from './RdsGradeHistoryPage';
 import { RdsCourseWiseMarksPage } from './RdsCourseWiseMarksPage';
 import { RdsAttendancePage } from './RdsAttendancePage';
 import { RdsFacultyEvaluationPage } from './RdsFacultyEvaluationPage';
-import { RdsCourseRequestPage } from './RdsCourseRequestPage';
 import studentData from '../../tests/data/rds-student-data.json';
 
 export class RdsStudentLandingPage extends BasePage {
@@ -44,6 +44,7 @@ export class RdsStudentLandingPage extends BasePage {
   readonly writingCenterSubmenuLink: Locator;
   readonly applicationStatusSubmenuLink: Locator;
   readonly smsHistorySubmenuLink: Locator;
+  readonly courseRequestSubmenuLink: Locator;
 
   readonly profileDropdown: Locator;
   readonly studentInfoLink: Locator;
@@ -86,6 +87,7 @@ export class RdsStudentLandingPage extends BasePage {
     this.writingCenterSubmenuLink = this.page.getByRole('link', { name: 'NSU Writing Center' });
     this.applicationStatusSubmenuLink = this.page.getByRole('link', { name: 'Application Status' });
     this.smsHistorySubmenuLink = this.page.locator('a[href*="students/sms_history"]').first();
+    this.courseRequestSubmenuLink = this.page.locator('a[href*="common/feedback/RequestCourse"]').first();
 
     this.profileDropdown = page.locator('a.dropdown-toggle').filter({ hasText: 'Profile' }).first();
     this.studentInfoLink = page.getByRole('link', { name: 'Student Information' });
@@ -310,6 +312,17 @@ export class RdsStudentLandingPage extends BasePage {
     return new RdsSmsHistoryPage(this.page);
   }
 
+  async navigateToCourseRequest(): Promise<RdsCourseRequestPage> {
+    if (await this.courseRequestMenuLink.isVisible().catch(() => false)) {
+      await this.courseRequestMenuLink.click();
+    } else {
+      await this.servicesMenuLink.click();
+      await this.courseRequestSubmenuLink.click({ force: true });
+    }
+    await this.waitForReady();
+    return new RdsCourseRequestPage(this.page);
+  }
+
   async navigateToAttendance(): Promise<RdsAttendancePage> {
     await Promise.all([
       this.page.waitForURL(/studentAttendanceLanding/, { timeout: 10000 }),
@@ -326,12 +339,6 @@ export class RdsStudentLandingPage extends BasePage {
     ]);
     await this.waitForReady();
     return new RdsFacultyEvaluationPage(this.page);
-  }
-
-  async navigateToCourseRequest(): Promise<RdsCourseRequestPage> {
-    await this.courseRequestMenuLink.click();
-    await this.waitForReady();
-    return new RdsCourseRequestPage(this.page);
   }
 
   async logout(): Promise<void> {
