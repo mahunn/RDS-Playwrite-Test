@@ -53,10 +53,14 @@ export class RdsLoginPage extends BasePage {
 
     // If already logged in on another device/browser, confirm session takeover
     try {
-      if (
+      const takeoverVisible =
         this.page.url().includes('confirmTakeover') ||
-        (await this.takeoverYesButton.waitFor({ state: 'visible', timeout: 2500 }).then(() => true).catch(() => false))
-      ) {
+        (await this.takeoverYesButton
+          .waitFor({ state: 'visible', timeout: 2500 })
+          .then(() => true)
+          .catch(() => false));
+      if (takeoverVisible) {
+        await this.takeoverYesButton.waitFor({ state: 'visible', timeout: 5000 });
         await Promise.all([
           this.page.waitForURL((url) => !url.toString().includes('confirmTakeover'), { timeout: 15000 }).catch(() => {}),
           this.takeoverYesButton.click(),

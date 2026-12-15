@@ -37,9 +37,9 @@ test.describe('Chairman > Section Seat Capacity (Section Wise)', () => {
 
     await test.step('Verify table headers including Request By', async () => {
       await expect(sectionSeatPage.tableRows).toHaveCount(1);
-      await expect(sectionSeatPage.tableHeaders.nth(7)).toContainText('Increase Seat');
-      await expect(sectionSeatPage.tableHeaders.nth(8)).toContainText('New Capacity');
-      await expect(sectionSeatPage.tableHeaders.nth(9)).toContainText('Request By');
+      await expect(sectionSeatPage.tableHeaders.nth(7)).toContainText(/Increase Seat/i);
+      await expect(sectionSeatPage.tableHeaders.nth(8)).toContainText(/New Capacity/i);
+      await expect(sectionSeatPage.tableHeaders.nth(9)).toContainText(/Request By/i);
     });
 
     await test.step('Increase seat by +2 and verify New Capacity updates live', async () => {

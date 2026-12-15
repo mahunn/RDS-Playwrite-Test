@@ -4,24 +4,29 @@ import { RdsChairmanHomePage } from '../../src/pages/RdsChairmanHomePage';
 import chairmanData from '../data/rds-chairman-data.json';
 
 test.describe('Chairman > Seat Summary & Dashboard', () => {
-  test.describe.configure({ mode: 'serial' });
-
-  test('1. Seat Summary menus, sorting, filtering, and pagination @smoke @chairman', async ({ page }) => {
+  test('1. Dashboard links, Seat Summary sorting, filtering, pagination & clean footer @smoke @chairman', async ({
+    page,
+  }) => {
     const loginPage = new RdsLoginPage(page);
     await loginPage.goto();
     const chairHome: RdsChairmanHomePage = await loginPage.loginAsChairman(chairmanData.chairmen.ece);
 
-    await test.step('Verify Chairman home dashboard and navigation menu', async () => {
+    await test.step('Verify Chairman home dashboard and all updated sidebar navigation links', async () => {
       await expect(page).toHaveURL(/faculty\/chairman/);
       await expect(chairHome.roleBadge).toBeVisible();
       await expect(chairHome.sectionSeatLink).toBeVisible();
       await expect(chairHome.capacityChangeLink).toBeVisible();
       await expect(chairHome.courseDemandLink).toBeVisible();
+      await expect(chairHome.sectionFacultyLink).toBeVisible();
+      await expect(chairHome.sectionCancellationLink).toBeVisible();
       await expect(chairHome.advisingWindowLink).toBeVisible();
       await expect(chairHome.courseLimitLink).toBeVisible();
+      await expect(chairHome.prereqExemptLink).toBeVisible();
+      await expect(chairHome.changePasswordLink).toBeVisible();
+      await expect(chairHome.signOutLink).toBeVisible();
     });
 
-    await test.step('Verify Seat Summary table columns (Section, Full, Capacity, Advised, Free, Filled)', async () => {
+    await test.step('Verify Seat Summary table columns (Course, Sections, Full, Capacity, Advised, Free, Filled)', async () => {
       await expect(chairHome.seatSummaryHeading).toBeVisible();
       await expect(chairHome.getSortButton('Course')).toBeVisible();
       await expect(chairHome.getSortButton('Sections')).toBeVisible();
@@ -62,15 +67,13 @@ test.describe('Chairman > Seat Summary & Dashboard', () => {
     });
   });
 
-  test('2. Bottom notice should not contain confusing "every save needs a new code" text @regression @chairman', async ({
+  test('2. Confusing "every save needs a new code" notice should be removed @regression @chairman', async ({
     page,
   }) => {
     const loginPage = new RdsLoginPage(page);
     await loginPage.goto();
     const chairHome = await loginPage.loginAsChairman(chairmanData.chairmen.ece);
-
     await expect(chairHome.seatSummaryHeading).toBeVisible();
-    // QA sheet: Remove line "Good to know: every save needs a new code."
     await expect(page.getByText('Good to know: every save needs a new code.')).toHaveCount(0);
   });
 });

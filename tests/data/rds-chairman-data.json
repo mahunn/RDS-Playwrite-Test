@@ -21,6 +21,7 @@
     "courseCode": "CSE115",
     "section": "1"
   },
+  "prereqExemptCourse": "CSE323",
   "searchCourses": ["CSE323", "CSE499", "BEN205", "ACT202"],
   "students": {
     "primary": "2413417",
