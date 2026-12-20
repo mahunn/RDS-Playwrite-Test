@@ -36,3 +36,11 @@ Follow these rules for every code change, test plan, or test execution.
 - Web-first assertions only (e.g., `await expect(locator).toBeVisible()`).
 - Never use arbitrary `page.waitForTimeout()` sleeps.
 - Never use `waitForSelector()` — leverage Playwright's automatic waiting and web-first assertions.
+
+## Git & Team Collaboration Rules (Mahin & Borshon)
+Whenever the user updates code, asks to sync/push, or starts a new feature:
+1. **Shared Remote:** Always use `origin` (`https://github.com/mahunn/RDS-Playwrite-Test.git`), never `upstream` (`NSURDSSCRIPT`), unless explicitly requested.
+2. **Sync Before Work:** Run `git checkout main` and `git pull --rebase origin main` before branching.
+3. **Feature-Branch Workflow:** Do not commit new work directly onto `main`; create or use a descriptive branch (`feature/mahin-<topic>`). After verifying relevant tests and `npx tsc --noEmit`, commit using Conventional Commits, push to `origin <branch>`, and share the PR link (`https://github.com/mahunn/RDS-Playwrite-Test/pull/new/<branch>`).
+4. **Keep URLs Conflict-Free:** Never overwrite `src/utils/config.ts` with a personal URL—update gitignored `.env` (`BASE_URL=...`) or pass `$env:BASE_URL="..."`.
+5. **Keep Reports Untracked:** Never stage or commit files under `playwright-report/` or `test-results/`.
