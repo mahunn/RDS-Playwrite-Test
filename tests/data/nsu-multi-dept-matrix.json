@@ -22,7 +22,7 @@
   ],
   "studentProfiles": [
     { "type": "Undergrad Regular (CSE 42)", "studentId": "2413417", "programCode": "42", "chair": "chair.ece" },
-    { "type": "Undergrad Regular (EEE 43)", "studentId": "2625477", "programCode": "43", "chair": "chair.ece" },
+    { "type": "Undergrad Regular (EEE 43)", "studentId": "2625475", "programCode": "43", "chair": "chair.ece" },
     { "type": "Graduate Masters (MSCSE 50)", "studentId": "2628518", "programCode": "50", "chair": "chair.ece" },
     { "type": "Undergrad Regular (BBA 30)", "studentId": "2412570", "programCode": "30", "chair": "chair.mkt" },
     { "type": "Undergrad Probation P2 (BBA 30)", "studentId": "2212390", "programCode": "30", "chair": "chair.mkt" },

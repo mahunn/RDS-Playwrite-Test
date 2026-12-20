@@ -16,12 +16,19 @@ export class RdsSemesterDropPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.pageHeading = this.page.locator('.page-content h2, h2, .page-header h1, h1').first();
+    this.pageHeading = this.page
+      .getByRole('heading', { name: /Application for Semester Drop/i })
+      .or(this.page.getByText('Application for Semester Drop'))
+      .or(this.page.locator('.page-content h2, h2, .page-header h1, h1'))
+      .first();
     this.semesterSelect = this.page.locator('#semester');
     this.semesterContainer = this.page.locator('#select2-semester-container');
     this.dropTypeSelect = this.page.locator('#drop_type');
     this.dropTypeContainer = this.page.locator('#select2-drop_type-container');
-    this.reasonTextarea = this.page.locator('#reason, textarea[name="reason"]');
+    this.reasonTextarea = this.page
+      .getByLabel(/Reason to Drop/i)
+      .or(this.page.locator('#purpose, textarea[name="purpose"], #reason, textarea[name="reason"]'))
+      .first();
     this.signatureInput = this.page.locator('#signature, input[name="signature"], input[type="file"]#signature');
     this.documentInput = this.page.locator('#file-upload, #document, input[name="document"], input[type="file"]');
     this.submitButton = this.page.locator('#submit_btn, form input[type="submit"], form button[type="submit"]');

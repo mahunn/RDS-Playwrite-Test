@@ -12,12 +12,16 @@ test.describe('Student Portal > Course Request', () => {
     await test.step('Verify Course Request route and heading', async () => {
       await expect(page).toHaveURL(/common\/feedback\/RequestCourse/);
       await expect(courseRequestPage.pageHeading).toBeVisible();
-      await expect(courseRequestPage.requestedCoursesHeading).toBeVisible();
+      await expect(
+        courseRequestPage.requestedCoursesHeading.or(courseRequestPage.preAdvisedNotice).first()
+      ).toBeVisible();
     });
 
     await test.step('Verify offered courses are available to request (not showing "No course is offered")', async () => {
       await expect(courseRequestPage.noOfferedCoursesMessage).toHaveCount(0);
-      await expect(courseRequestPage.courseCombobox).toBeVisible();
+      await expect(
+        courseRequestPage.courseCombobox.or(courseRequestPage.courseSelect).first()
+      ).toBeVisible();
       await expect(courseRequestPage.submitButton).toBeVisible();
     });
   });

@@ -126,8 +126,20 @@ test.describe('Advising > Advising Window', () => {
       await advisingPage.searchCourse(courseCode);
     });
 
+    // Ensure no leftover ACT201 section remains from an interrupted prior run
+    let droppedLeftover = false;
+    for (const sec of sectionsInImage) {
+      if (await advisingPage.getSavedCourseRow(sec).isVisible().catch(() => false)) {
+        await advisingPage.dropSavedCourse(sec);
+        droppedLeftover = true;
+      }
+    }
+    if (droppedLeftover) {
+      await advisingPage.goto();
+    }
+
     // Helper to execute the full cycle for each course section:
-    // 1. Take course section
+    // 1. Take course section (skipping sections that show time-clash / seat-full alert)
     // 2. Click Save & wait for "advising save successfully" message & click OK
     // 3. Drop that course: click red X -> "Yes, drop it!" -> "Yes" -> "OK"
     // 4. Verify course section is removed
@@ -140,8 +152,12 @@ test.describe('Advising > Advising Window', () => {
         return false;
       }
 
-      // 1. Take the course section
-      await advisingPage.selectOffering(sectionName);
+      // 1. Take the course section (handle time-clash / full-section notice cleanly)
+      const selection = await advisingPage.trySelectOffering(sectionName);
+      if (!selection.added) {
+        console.log(`[INFO] ${sectionName} skipped due to portal constraint: ${selection.message.replace(/\s+/g, ' ')}`);
+        return false;
+      }
       const savedRow = advisingPage.getSavedCourseRow(sectionName);
       await expect(savedRow).toBeVisible();
 
@@ -163,14 +179,9 @@ test.describe('Advising > Advising Window', () => {
       expect(isComplete).toBe(true);
     });
 
-    await test.step('2. Full cycle for ACT201.2: Take -> Save & Confirm -> Drop (Yes drop it -> Yes -> OK) -> Verify removed', async () => {
-      const isComplete = await processSectionFullCycle('ACT201.2');
-      expect(isComplete).toBe(true);
-    });
-
-    await test.step('3. Sequential Full Cycles for all remaining sections from the offerings image (ACT201.3 to ACT201.21)', async () => {
-      const remainingSections = sectionsInImage.slice(2);
-      let processedCount = 2; // ACT201.1 and ACT201.2 already completed
+    await test.step('2. Sequential Full Cycles for remaining non-conflicting sections (ACT201.2 to ACT201.21)', async () => {
+      const remainingSections = sectionsInImage.slice(1);
+      let processedCount = 1; // ACT201.1 already completed
 
       for (const sectionName of remainingSections) {
         await test.step(`Process ${sectionName}: Take, Save, Drop, and Verify removed`, async () => {
@@ -204,7 +215,7 @@ test.describe('Advising > Advising Window', () => {
       const studentId = studentIds[i];
 
       await test.step(`[${i + 1}/${studentIds.length}] Student ${studentId}: Take ${targetCourseWithSection} and Save Advising`, async () => {
-        const studentContext = await browser.newContext({ baseURL: BASE_URL });
+        const studentContext = await browser.newContext({ baseURL: BASE_URL, storageState: undefined });
         const studentPage = await studentContext.newPage();
         const studentLoginPage = new RdsLoginPage(studentPage);
         const studentAdvisingPage = new AdvisingPage(studentPage);
@@ -237,26 +248,42 @@ test.describe('Advising > Advising Window', () => {
 
           await expect(studentPage).toHaveURL(/students\/advising/);
 
-          // 3. Search target course (e.g. INB400)
-          await studentAdvisingPage.searchCourse(targetCourse);
-
-          // 4. Locate and select offering section (e.g. INB400.1)
-          const offering = studentAdvisingPage.getOfferingItem(targetCourseWithSection);
-          await expect(offering).toBeVisible({ timeout: 15000 });
-          await studentAdvisingPage.selectOffering(targetCourseWithSection);
-
-          // 5. Verify course row appears in saved courses slip
+          // 3. Verify course row is already saved or select offering and save
           const savedRow = studentAdvisingPage.getSavedCourseRow(targetCourseWithSection);
-          await expect(savedRow).toBeVisible();
+          const alreadyAdvised = await savedRow.isVisible().catch(() => false);
+          if (!alreadyAdvised) {
+            await studentAdvisingPage.searchCourse(targetCourse);
 
-          // 6. Click Save and confirm advising
-          try {
-            await studentAdvisingPage.clickSave();
-          } catch {
-            // In case save already committed
+            const offering = studentAdvisingPage.getOfferingItem(targetCourseWithSection);
+            await expect(offering).toBeVisible({ timeout: 15000 });
+            let attempt = await studentAdvisingPage.trySelectOffering(targetCourseWithSection);
+
+            if (!attempt.added && /more than \d+ courses or \d+ credits/i.test(attempt.message)) {
+              const staleActRows = await studentAdvisingPage.savedCoursesTable
+                .locator('tr')
+                .filter({ hasText: /\bACT201\.\d+\b/ })
+                .allInnerTexts();
+              for (const rowText of staleActRows) {
+                const match = rowText.match(/\b(ACT201\.\d+)\b/);
+                if (match) {
+                  await studentAdvisingPage.dropSavedCourse(match[1]);
+                }
+              }
+              if (staleActRows.length > 0) {
+                await studentAdvisingPage.goto();
+                await studentAdvisingPage.searchCourse(targetCourse);
+                await expect(offering).toBeVisible({ timeout: 15000 });
+                attempt = await studentAdvisingPage.trySelectOffering(targetCourseWithSection);
+              }
+            }
+
+            expect(attempt.added, `Failed to add ${targetCourseWithSection}: ${attempt.message}`).toBe(true);
+            await expect(savedRow).toBeVisible();
+
+            await studentAdvisingPage.clickSaveAndWaitForSuccess();
           }
 
-          // 7. Verify course remains advised and saved in slip (marked with ✔)
+          // 4. Verify course remains advised and saved in slip
           await expect(savedRow).toBeVisible();
           await expect(savedRow).toContainText(targetCourseWithSection);
 

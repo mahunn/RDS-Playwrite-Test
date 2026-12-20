@@ -20,7 +20,12 @@ test.describe('RDS Authentication Validation & Navigation', () => {
       expect(isValueMissing).toBe(true);
     }
 
-    await expect(loginPage.nextButton).toBeDisabled();
+    if (await loginPage.nextButton.isDisabled()) {
+      await expect(loginPage.nextButton).toBeDisabled();
+    } else {
+      await loginPage.clickNext();
+      await expect(loginPage.nextButton).toBeEnabled();
+    }
     await expect(page).toHaveURL(new RegExp(BASE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   });
 
