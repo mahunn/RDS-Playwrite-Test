@@ -33,7 +33,8 @@ async function ensureSingleStudentAuthenticated(
       await probePage.goto('students/landing', { timeout: 10000 });
       await probePage.waitForLoadState('domcontentloaded');
 
-      if (probePage.url().includes('students/landing')) {
+      const bodyText = await probePage.textContent('body');
+      if (probePage.url().includes('students/landing') && bodyText?.includes(user.username)) {
         await probePage.close();
         await probeContext.close();
 

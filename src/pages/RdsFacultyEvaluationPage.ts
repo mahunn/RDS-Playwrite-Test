@@ -28,3 +28,4 @@ export class RdsFacultyEvaluationPage extends BasePage {
     return (await this.evaluationNoticeAlert.innerText()).trim();
   }
 }
+

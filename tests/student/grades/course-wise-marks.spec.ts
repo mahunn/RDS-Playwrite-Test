@@ -38,12 +38,12 @@ test.describe('Grades > Course Wise Marks', () => {
   });
 
   test('2. Filter Marks by Target Semester @smoke @grades', async () => {
-    await test.step('Select Summer 2026 semester and submit filter', async () => {
-      await marksPage.selectSemester('Summer 2026');
+    await test.step('Select Spring 2026 semester and submit filter', async () => {
+      await marksPage.selectSemester('Spring 2026');
     });
 
     await test.step('Verify heading updates dynamically with chosen semester', async () => {
-      await expect(marksPage.pageHeading).toContainText('Course Wise Marks (Summer 2026)');
+      await expect(marksPage.pageHeading).toContainText('Course Wise Marks (Spring 2026)');
     });
   });
 
@@ -61,8 +61,8 @@ test.describe('Grades > Course Wise Marks', () => {
   });
 
   test('4. Assessment Scoring Breakdown & Topic Details @regression @grades', async () => {
-    await test.step('Verify course section contains assessment components', async () => {
-      const cseTable = marksPage.getCourseTable('CSE215');
+    await test.step('Verify course section contains assessment components for CSE115 and ECO101', async () => {
+      const cseTable = marksPage.getCourseTable('CSE115');
       await expect(cseTable).toBeVisible();
 
       // Check assessment headers
@@ -70,10 +70,15 @@ test.describe('Grades > Course Wise Marks', () => {
     });
 
     await test.step('Verify assessment card topic, score, and bounds information', async () => {
-      const cseTable = marksPage.getCourseTable('CSE215');
+      const cseTable = marksPage.getCourseTable('CSE115');
       await expect(cseTable).toContainText(/Topic\s*:/i);
       await expect(cseTable).toContainText(/Highest\s*:/i);
       await expect(cseTable).toContainText(/Lowest\s*:/i);
+
+      // Verify ECO101 section also present as shown in student marks overview
+      const ecoTable = marksPage.getCourseTable('ECO101');
+      await expect(ecoTable).toBeVisible();
+      await expect(ecoTable).toContainText(/Topic\s*:/i);
     });
   });
 });
