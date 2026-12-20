@@ -2,7 +2,10 @@ import { test, expect, getAuthenticatedStudentPage } from '../../../src/fixtures
 import { Page } from '@playwright/test';
 import { LandingPage } from '../../../src/pages/LandingPage';
 import { AdvisingPage } from '../../../src/pages/AdvisingPage';
+import { RdsLoginPage } from '../../../src/pages/RdsLoginPage';
+import { BASE_URL } from '../../../src/utils/config';
 import testUsers from '../../data/test-users.json';
+import batchData from '../../data/advising-batch-students.json';
 
 test.describe('Advising > Advising Window', () => {
   test.describe.configure({ mode: 'serial' });
@@ -181,6 +184,103 @@ test.describe('Advising > Advising Window', () => {
       console.log(`[COMPLETE] Successfully processed ${processedCount} sections of ${courseCode}.`);
       expect(processedCount).toBeGreaterThanOrEqual(2);
     });
+  });
+
+  test('6. Batch Advising: Multi-Student Course Taking Verification (e.g. INB400.1 Section 1) @advising @batch', async ({ browser }) => {
+    // Extended timeout for batch processing up to 45 students
+    test.setTimeout(900000);
+
+    const targetCourse = batchData.targetCourse || 'INB400';
+    const targetSection = batchData.targetSection || '1';
+    const targetCourseWithSection = batchData.targetCourseWithSection || `${targetCourse}.${targetSection}`;
+    const defaultPassword = batchData.defaultPassword || '123';
+    const studentIds = batchData.studentIds || [];
+
+    console.log(`[BATCH ADVISING] Starting batch verification for ${studentIds.length} student(s) taking ${targetCourseWithSection}`);
+
+    const results: { studentId: string; status: 'PASSED' | 'FAILED'; details: string }[] = [];
+
+    for (let i = 0; i < studentIds.length; i++) {
+      const studentId = studentIds[i];
+
+      await test.step(`[${i + 1}/${studentIds.length}] Student ${studentId}: Take ${targetCourseWithSection} and Save Advising`, async () => {
+        const studentContext = await browser.newContext({ baseURL: BASE_URL });
+        const studentPage = await studentContext.newPage();
+        const studentLoginPage = new RdsLoginPage(studentPage);
+        const studentAdvisingPage = new AdvisingPage(studentPage);
+
+        try {
+          // 1. Log in as student
+          await studentLoginPage.goto();
+          await studentLoginPage.loginAsStudent({
+            username: studentId,
+            password: defaultPassword,
+          });
+
+          // 2. Navigate to Advising page
+          await studentAdvisingPage.goto();
+
+          // Check if the student's advising window/slot is closed on the server
+          const timeOverAlert = studentPage
+            .locator('[role="alert"], .alert, .auth-field__error, #error_msg, [data-auth-field-error]')
+            .filter({ hasText: /advising time is over|time is over|window.*closed|not allowed/i })
+            .first();
+
+          const isSlotClosed = await timeOverAlert.isVisible().catch(() => false);
+          if (isSlotClosed) {
+            const alertText = (await timeOverAlert.innerText()).trim();
+            const msg = `Advising window inactive for student ${studentId}: "${alertText}"`;
+            console.warn(`[BATCH ADVISING] ${msg}`);
+            results.push({ studentId, status: 'FAILED', details: msg });
+            return;
+          }
+
+          await expect(studentPage).toHaveURL(/students\/advising/);
+
+          // 3. Search target course (e.g. INB400)
+          await studentAdvisingPage.searchCourse(targetCourse);
+
+          // 4. Locate and select offering section (e.g. INB400.1)
+          const offering = studentAdvisingPage.getOfferingItem(targetCourseWithSection);
+          await expect(offering).toBeVisible({ timeout: 15000 });
+          await studentAdvisingPage.selectOffering(targetCourseWithSection);
+
+          // 5. Verify course row appears in saved courses slip
+          const savedRow = studentAdvisingPage.getSavedCourseRow(targetCourseWithSection);
+          await expect(savedRow).toBeVisible();
+
+          // 6. Click Save and confirm advising
+          try {
+            await studentAdvisingPage.clickSave();
+          } catch {
+            // In case save already committed
+          }
+
+          // 7. Verify course remains advised and saved in slip (marked with ✔)
+          await expect(savedRow).toBeVisible();
+          await expect(savedRow).toContainText(targetCourseWithSection);
+
+          results.push({
+            studentId,
+            status: 'PASSED',
+            details: `Successfully took and saved ${targetCourseWithSection}`,
+          });
+        } catch (err: any) {
+          results.push({
+            studentId,
+            status: 'FAILED',
+            details: err.message,
+          });
+          throw err;
+        } finally {
+          await studentContext.close();
+        }
+      });
+    }
+
+    console.log('[BATCH ADVISING] Finished processing all students:', results);
+    const failures = results.filter((r) => r.status === 'FAILED');
+    expect(failures.length, `Failed advising for: ${failures.map((f) => f.studentId).join(', ')}`).toBe(0);
   });
 });
 

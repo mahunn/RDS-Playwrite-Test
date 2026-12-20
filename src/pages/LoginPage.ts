@@ -33,7 +33,11 @@ export class LoginPage extends BasePage {
     // Step 2: Password, Username Display & Login Submit (prioritize IDs #password, #login-submit-btn)
     this.welcomeHeading = page.locator('.auth-brand__title, .auth-help__title').first();
     this.usernameDisplay = page.locator('.auth-field__value, [title="Change Username"], .user-id, [data-user-id]').first();
-    this.passwordInput = page.locator('#password, input[name="password"]').or(page.getByRole('textbox', { name: /password/i })).first();
+    this.passwordInput = page
+      .locator('input[type="password"], #password, #UserPassword, input[name="password"]')
+      .or(page.getByPlaceholder(/password/i))
+      .or(page.getByLabel(/password/i))
+      .first();
     this.loginSubmitButton = page.locator('#login-submit-btn, button[name="commit"][value="Login"]').or(page.getByRole('button', { name: /^login$/i })).first();
 
     // Footer & Auxiliary elements (prioritize route/data attributes)

@@ -26,30 +26,25 @@ async function ensureSingleStudentAuthenticated(
 
   if (fs.existsSync(mainAuthPath)) {
     try {
-      const stats = fs.statSync(mainAuthPath);
-      const isFresh = Date.now() - stats.mtimeMs < MAX_SESSION_AGE_MS;
+      const probeContext = await browser.newContext({
+        storageState: mainAuthPath,
+        baseURL: BASE_URL,
+      });
+      const probePage = await probeContext.newPage();
+      await probePage.goto('students/landing', { timeout: 10000 });
+      await probePage.waitForLoadState('domcontentloaded');
 
-      if (isFresh) {
-        const probeContext = await browser.newContext({
-          storageState: mainAuthPath,
-          baseURL: BASE_URL,
-        });
-        const probePage = await probeContext.newPage();
-        await probePage.goto('students/landing', { timeout: 10000 });
-        await probePage.waitForLoadState('domcontentloaded');
-
-        if (probePage.url().includes('students/landing')) {
-          await probePage.close();
-          await probeContext.close();
-
-          for (const copyName of authCopies) {
-            fs.copyFileSync(mainAuthPath, path.join(authDir, copyName));
-          }
-          return;
-        }
+      if (probePage.url().includes('students/landing')) {
         await probePage.close();
         await probeContext.close();
+
+        for (const copyName of authCopies) {
+          fs.copyFileSync(mainAuthPath, path.join(authDir, copyName));
+        }
+        return;
       }
+      await probePage.close();
+      await probeContext.close();
     } catch {
       // Fall through to login
     }

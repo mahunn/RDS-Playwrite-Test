@@ -31,7 +31,11 @@ export class RdsLoginPage extends BasePage {
     // Step 2: Welcome, Password, 2FA & Login (prioritize IDs #password, #login-submit-btn)
     this.welcomeHeading = this.page.locator('.auth-brand__title, .auth-help__title').first();
     this.usernameDisplay = this.page.locator('.auth-field__value, [title="Change Username"], .user-id, [data-user-id]').first();
-    this.passwordInput = this.page.locator('#password, input[name="password"]').or(this.page.getByRole('textbox', { name: /password/i })).first();
+    this.passwordInput = this.page
+      .locator('input[type="password"], #password, #UserPassword, input[name="password"]')
+      .or(this.page.getByPlaceholder(/password/i))
+      .or(this.page.getByLabel(/password/i))
+      .first();
     this.twoFaInput = this.page.locator('#twofa, input[name="twofa"], input[name="otp"]').first();
     this.loginButton = this.page.locator('#login-submit-btn, button[name="commit"][value="Login"]').or(this.page.getByRole('button', { name: /^login$/i })).first();
     this.takeoverYesButton = this.page.locator('#btnYes, button[name="btnYes"], [data-confirm-takeover]').or(this.page.getByRole('button', { name: /^Yes$/i })).first();
@@ -49,7 +53,27 @@ export class RdsLoginPage extends BasePage {
   async enterUsername(username: string): Promise<void> {
     await this.usernameInput.fill(username);
     await this.nextButton.click();
-    await this.passwordInput.waitFor({ state: 'visible' });
+
+    // Fast-fail if server rejects username at Step 1 instead of silently waiting for password
+    const errorAlert = this.page
+      .locator('[data-auth-field-error], #UserName-error, .auth-field__error, #error_msg, .alert-danger')
+      .filter({ hasText: /\S+/ })
+      .first();
+
+    const outcome = await Promise.race([
+      this.passwordInput.waitFor({ state: 'visible', timeout: 7000 }).then(() => 'password_visible' as const),
+      errorAlert.waitFor({ state: 'visible', timeout: 7000 }).then(() => 'error_shown' as const),
+    ]).catch(() => 'timeout' as const);
+
+    if (outcome === 'error_shown') {
+      const errorMsg = (await errorAlert.innerText()).trim();
+      throw new Error(`RDS Login rejected username "${username}": ${errorMsg}`);
+    }
+
+    if (outcome === 'timeout') {
+      // In case of latency, perform standard wait for password visibility
+      await this.passwordInput.waitFor({ state: 'visible' });
+    }
   }
 
   async enterPasswordAndSubmit(password: string, twofaCode?: string): Promise<void> {
