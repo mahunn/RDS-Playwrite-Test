@@ -72,10 +72,13 @@ gitGraph
 
 ### Step-by-Step Git Commands:
 
+> [!TIP]
+> Keep your local server URL (`BASE_URL=...`) in `.env` (gitignored) instead of editing `src/utils/config.ts`, and never commit generated files under `playwright-report/`. This prevents the most common merge conflicts between teammates.
+
 1. **Pull latest `main` before starting work**:
    ```bash
    git checkout main
-   git pull origin main
+   git pull --rebase origin main
    ```
 
 2. **Create your feature branch**:

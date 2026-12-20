@@ -15,5 +15,13 @@
     "email": "h.mdrahat87@gmail.com",
     "fatherName": "Md Halim Uddin Molla",
     "motherName": "Roksana Akter"
+  },
+  "studentBorshan": {
+    "username": "2512570",
+    "password": "123",
+    "fullName": "Borshan Andrio Purification",
+    "studentId": "2512570642",
+    "cgpa": "3.17",
+    "status": "Enrolled"
   }
 }

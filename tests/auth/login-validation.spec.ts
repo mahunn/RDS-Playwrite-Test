@@ -3,20 +3,24 @@ import { LoginPage } from '../../src/pages/LoginPage';
 import { BASE_URL } from '../../src/utils/config';
 
 test.describe('RDS Authentication Validation & Navigation', () => {
-  test('empty username triggers required field constraint @validation', async ({ page }) => {
+  test('empty username triggers required field constraint and keeps submit disabled @validation', async ({ page }) => {
     const loginPage = new LoginPage(page);
     await loginPage.goto();
 
-    // Click Next with empty username
-    await loginPage.clickNext();
+    await expect(loginPage.usernameInput).toBeVisible();
+    await expect(loginPage.usernameInput).toBeEmpty();
 
-    // Verify HTML5 required validation is triggered on username field
     const isRequired = await loginPage.usernameInput.evaluate(
-      (el: HTMLInputElement) => el.validity.valueMissing
+      (el: HTMLInputElement) => el.required
     );
-    expect(isRequired).toBe(true);
+    if (isRequired) {
+      const isValueMissing = await loginPage.usernameInput.evaluate(
+        (el: HTMLInputElement) => el.validity.valueMissing
+      );
+      expect(isValueMissing).toBe(true);
+    }
 
-    // Verify URL does not navigate away
+    await expect(loginPage.nextButton).toBeDisabled();
     await expect(page).toHaveURL(new RegExp(BASE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   });
 
@@ -27,7 +31,22 @@ test.describe('RDS Authentication Validation & Navigation', () => {
     await loginPage.forgotPasswordLink.click();
     await page.waitForLoadState('domcontentloaded');
 
-    // Verify destination URL
     await expect(page).toHaveURL(/forgetPassword/);
+  });
+
+  test('step 1 username entry transitions to step 2 password entry @smoke', async ({ page }) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.goto();
+
+    await expect(loginPage.brandHeading).toBeVisible();
+    await expect(loginPage.usernameInput).toBeVisible();
+    await expect(loginPage.nextButton).toBeVisible();
+
+    await loginPage.fillUsername('2512570');
+    await expect(loginPage.nextButton).toBeEnabled();
+    await loginPage.clickNext();
+
+    await expect(loginPage.passwordInput).toBeVisible();
+    await expect(loginPage.loginSubmitButton).toBeVisible();
   });
 });

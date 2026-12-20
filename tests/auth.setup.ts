@@ -7,6 +7,7 @@ import { BASE_URL } from '../src/utils/config';
 import testUsers from './data/test-users.json';
 
 const authDir = path.resolve('playwright/.auth');
+const MAX_SESSION_AGE_MS = 4 * 60 * 1000; // Refresh before advising window timer expires
 
 const authCopies = [
   'profile-student.json',
@@ -23,32 +24,33 @@ async function ensureSingleStudentAuthenticated(
 ): Promise<void> {
   const mainAuthPath = path.join(authDir, 'student.json');
 
-  const isFresh =
-    fs.existsSync(mainAuthPath) &&
-    Date.now() - fs.statSync(mainAuthPath).mtimeMs < 4 * 60 * 1000;
-
-  if (isFresh) {
+  if (fs.existsSync(mainAuthPath)) {
     try {
-      const probeContext = await browser.newContext({
-        storageState: mainAuthPath,
-        baseURL: BASE_URL,
-      });
-      const probePage = await probeContext.newPage();
-      await probePage.goto('students/landing', { timeout: 10000 });
-      await probePage.waitForLoadState('domcontentloaded');
+      const stats = fs.statSync(mainAuthPath);
+      const isFresh = Date.now() - stats.mtimeMs < MAX_SESSION_AGE_MS;
 
-      const bodyText = await probePage.textContent('body');
-      if (probePage.url().includes('students/landing') && bodyText?.includes(user.username)) {
+      if (isFresh) {
+        const probeContext = await browser.newContext({
+          storageState: mainAuthPath,
+          baseURL: BASE_URL,
+        });
+        const probePage = await probeContext.newPage();
+        await probePage.goto('students/landing', { timeout: 10000 });
+        await probePage.waitForLoadState('domcontentloaded');
+
+        const bodyText = await probePage.textContent('body');
+        if (probePage.url().includes('students/landing') && bodyText?.includes(user.username)) {
+          await probePage.close();
+          await probeContext.close();
+
+          for (const copyName of authCopies) {
+            fs.copyFileSync(mainAuthPath, path.join(authDir, copyName));
+          }
+          return;
+        }
         await probePage.close();
         await probeContext.close();
-
-        for (const copyName of authCopies) {
-          fs.copyFileSync(mainAuthPath, path.join(authDir, copyName));
-        }
-        return;
       }
-      await probePage.close();
-      await probeContext.close();
     } catch {
       // Fall through to login
     }
@@ -73,7 +75,6 @@ setup('authenticate student session globally', async ({ browser }) => {
     fs.mkdirSync(authDir, { recursive: true });
   }
 
-  // Single login with unified student account (2421354)
   await ensureSingleStudentAuthenticated(browser, {
     username: testUsers.student.username,
     password: testUsers.student.password,

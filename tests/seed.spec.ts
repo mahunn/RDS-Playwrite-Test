@@ -6,17 +6,17 @@ test.describe('RDS Portal Environment Baseline @smoke', () => {
     const loginPage = new LoginPage(page);
     await loginPage.goto();
 
-    // Verify page title and header
     await expect(page).toHaveTitle(/NSU Portal/);
     await expect(loginPage.brandHeading).toBeVisible();
 
-    // Verify authentication form controls
     await expect(loginPage.usernameInput).toBeVisible();
     await expect(loginPage.usernameInput).toBeEmpty();
     await expect(loginPage.nextButton).toBeVisible();
+    await expect(loginPage.nextButton).toBeDisabled();
+
+    await loginPage.fillUsername('2421354');
     await expect(loginPage.nextButton).toBeEnabled();
 
-    // Verify auxiliary elements
     await expect(loginPage.forgotPasswordLink).toBeVisible();
     await expect(loginPage.serverTime).toBeVisible();
   });

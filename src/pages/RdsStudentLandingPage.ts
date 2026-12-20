@@ -1,3 +1,4 @@
+import * as path from 'path';
 import { Page, Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 import { RdsLoginPage } from './RdsLoginPage';
@@ -19,10 +20,13 @@ import { PreAdvisedCoursesPage } from './PreAdvisedCoursesPage';
 import { RdsWaiverCoursePage } from './RdsWaiverCoursePage';
 import { RdsWritingCenterPage } from './RdsWritingCenterPage';
 import { RdsApplicationStatusPage } from './RdsApplicationStatusPage';
+import { RdsSmsHistoryPage } from './RdsSmsHistoryPage';
+import { RdsCourseRequestPage } from './RdsCourseRequestPage';
 import { RdsGradeHistoryPage } from './RdsGradeHistoryPage';
 import { RdsCourseWiseMarksPage } from './RdsCourseWiseMarksPage';
 import { RdsAttendancePage } from './RdsAttendancePage';
 import { RdsFacultyEvaluationPage } from './RdsFacultyEvaluationPage';
+import studentData from '../../tests/data/rds-student-data.json';
 
 export class RdsStudentLandingPage extends BasePage {
   readonly welcomeHeading: Locator;
@@ -39,6 +43,8 @@ export class RdsStudentLandingPage extends BasePage {
   readonly waiverCourseSubmenuLink: Locator;
   readonly writingCenterSubmenuLink: Locator;
   readonly applicationStatusSubmenuLink: Locator;
+  readonly smsHistorySubmenuLink: Locator;
+  readonly courseRequestSubmenuLink: Locator;
 
   readonly profileDropdown: Locator;
   readonly studentInfoLink: Locator;
@@ -61,6 +67,8 @@ export class RdsStudentLandingPage extends BasePage {
   readonly cgpaIndicator: Locator;
   readonly creditsIndicator: Locator;
   readonly logoutLink: Locator;
+  readonly courseRequestMenuLink: Locator;
+  readonly codeOfConductLink: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -78,6 +86,8 @@ export class RdsStudentLandingPage extends BasePage {
     this.waiverCourseSubmenuLink = this.page.getByRole('link', { name: 'Waiver Course Issue' });
     this.writingCenterSubmenuLink = this.page.getByRole('link', { name: 'NSU Writing Center' });
     this.applicationStatusSubmenuLink = this.page.getByRole('link', { name: 'Application Status' });
+    this.smsHistorySubmenuLink = this.page.locator('a[href*="students/sms_history"]').first();
+    this.courseRequestSubmenuLink = this.page.locator('a[href*="common/feedback/RequestCourse"]').first();
 
     this.profileDropdown = page.locator('a.dropdown-toggle').filter({ hasText: 'Profile' }).first();
     this.studentInfoLink = page.getByRole('link', { name: 'Student Information' });
@@ -100,18 +110,37 @@ export class RdsStudentLandingPage extends BasePage {
     this.cgpaIndicator = page.locator('div:has-text("CGPA")').last();
     this.creditsIndicator = page.locator('div:has-text("Credits passed")').last();
     this.logoutLink = this.page.getByRole('link', { name: 'Logout' });
+    this.courseRequestMenuLink = this.page.getByRole('link', { name: /Course Request/i });
+    this.codeOfConductLink = this.page.getByRole('link', { name: /Student's code of conduct during examinations/i });
   }
 
-  async goto(): Promise<void> {
-    await this.page.goto('students/landing');
+  async goto(user?: { username: string; password: string; twofaCode?: string }): Promise<void> {
+    await this.page.goto('index.php/students/landing');
     await this.waitForReady();
 
+    // If redirected to login due to session timeout or server-side invalidation
+    if (!this.page.url().includes('students/landing')) {
+      const userToLogin = user || studentData.student;
+      const loginPage = new RdsLoginPage(this.page);
+      await loginPage.loginAsStudent(userToLogin);
+      await this.waitForReady();
 
-
-
-
-
-
+      try {
+        const dataMap = studentData as Record<string, { username?: string } | undefined>;
+        let authFileName = 'student.json';
+        if (userToLogin.username === dataMap.eligibleExclusionStudent?.username) {
+          authFileName = 'senior-student.json';
+        } else if (userToLogin.username === dataMap.eligibleInclusionStudent?.username) {
+          authFileName = 'inclusion-student.json';
+        } else if (userToLogin.username === dataMap.unlockIdStudent?.username) {
+          authFileName = 'unlock-student.json';
+        }
+        const authPath = path.resolve('playwright/.auth', authFileName);
+        await this.page.context().storageState({ path: authPath });
+      } catch {
+        // storageState sync is best effort
+      }
+    }
   }
 
   async openProfileMenu(): Promise<void> {
@@ -134,10 +163,7 @@ export class RdsStudentLandingPage extends BasePage {
 
   async navigateToMajorDeclaration(): Promise<MajorDeclarationPage> {
     await this.openProfileMenu();
-    await Promise.all([
-      this.page.waitForURL(/students\/major/, { timeout: 10000 }),
-      this.majorDeclarationLink.click({ force: true }),
-    ]);
+    await this.majorDeclarationLink.click();
     await this.waitForReady();
     return new MajorDeclarationPage(this.page);
   }
@@ -283,6 +309,24 @@ export class RdsStudentLandingPage extends BasePage {
     ]);
     await this.waitForReady();
     return new RdsApplicationStatusPage(this.page);
+  }
+
+  async navigateToSmsHistory(): Promise<RdsSmsHistoryPage> {
+    await this.servicesMenuLink.click();
+    await this.smsHistorySubmenuLink.click({ force: true });
+    await this.waitForReady();
+    return new RdsSmsHistoryPage(this.page);
+  }
+
+  async navigateToCourseRequest(): Promise<RdsCourseRequestPage> {
+    if (await this.courseRequestMenuLink.isVisible().catch(() => false)) {
+      await this.courseRequestMenuLink.click();
+    } else {
+      await this.servicesMenuLink.click();
+      await this.courseRequestSubmenuLink.click({ force: true });
+    }
+    await this.waitForReady();
+    return new RdsCourseRequestPage(this.page);
   }
 
   async navigateToAttendance(): Promise<RdsAttendancePage> {
