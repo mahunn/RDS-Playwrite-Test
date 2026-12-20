@@ -21,14 +21,16 @@ export class LoginPage extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    this.brandLogo = page.getByText(/^RDS$/i).first();
+    this.brandLogo = page.locator('.auth-brand__seal, [alt*="Portal home"]').or(page.getByText(/^RDS$/i)).first();
     this.brandHeading = page
       .getByRole('heading', { name: /NSU Portal : Login|North South University|RDS/i })
+      .or(page.locator('.auth-brand__title'))
       .or(page.getByText(/NSU Portal : Login/i))
       .or(page.getByText(/^RDS$/i))
       .first();
     this.brandSubtitle = page
       .getByText(/Online (Advising )?Portal \(RDS\)/i)
+      .or(page.locator('.auth-brand__subtitle'))
       .or(page.getByText(/NSU Portal : Login/i))
       .first();
 
@@ -38,16 +40,21 @@ export class LoginPage extends BasePage {
       .or(page.getByLabel(/^Username$/i))
       .or(page.getByPlaceholder(/Please enter your username/i))
       .or(page.getByRole('textbox', { name: /NSU ID|username/i }))
+      .or(page.locator('#UserName, input[name="username"]'))
       .first();
-    this.nextButton = page.getByRole('button', { name: /^Next$/i });
+    this.nextButton = page
+      .getByRole('button', { name: /^Next$/i })
+      .or(page.locator('button[type="submit"][name="commit"], [data-auth-submit]').filter({ hasText: /next/i }))
+      .first();
 
     // Step 2 locators
     this.welcomeHeading = page
       .getByRole('heading', { name: /^Welcome$/i })
+      .or(page.locator('.auth-brand__title, .auth-help__title'))
       .or(page.getByText(/^Welcome$/i))
       .first();
     this.usernameDisplay = page
-      .locator('.welcome-user, .user-id, [data-user-id]')
+      .locator('.auth-field__value, [title="Change Username"], .welcome-user, .user-id, [data-user-id]')
       .or(page.getByText(/^\d{7,10}$/))
       .first();
     this.passwordInput = page
@@ -55,21 +62,16 @@ export class LoginPage extends BasePage {
       .or(page.getByLabel(/^Password$/i))
       .or(page.getByPlaceholder(/Please enter your password/i))
       .or(page.getByPlaceholder(/enter (your )?password/i))
+      .or(page.locator('input[type="password"], #password, #UserPassword, input[name="password"]'))
       .first();
-    this.loginSubmitButton = page.getByRole('button', { name: /^Login$/i });
+    this.loginSubmitButton = page.locator('#login-submit-btn, button[name="commit"][value="Login"]').or(page.getByRole('button', { name: /^login$/i })).first();
 
-    // Footer & Auxiliary elements
-    this.forgotPasswordLink = page
-      .getByRole('link', { name: /Forgot (your )?password\??/i })
-      .or(page.getByText(/Forgot (your )?password\??/i))
-      .first();
-    this.serverTime = page
-      .getByText(/Current Server Time:/i)
-      .or(page.locator('.auth-meta__time, [data-auth-clock], #txt, time'))
-      .first();
+    // Footer & Auxiliary elements (prioritize route/data attributes)
+    this.forgotPasswordLink = page.locator('a[href*="forgetPassword"]').or(page.getByRole('link', { name: /Forgot/i })).first();
+    this.serverTime = page.locator('[data-auth-clock], .auth-meta__time, #txt').first();
 
-    // Session takeover
-    this.sessionOverrideYesButton = page.getByRole('button', { name: /^Yes$/i }).first();
+    // Session takeover (prioritize ID/attributes)
+    this.sessionOverrideYesButton = page.locator('#btnYes, button[name="btnYes"], [data-confirm-takeover]').or(page.getByRole('button', { name: /^Yes$/i })).first();
   }
 
   async goto(): Promise<void> {

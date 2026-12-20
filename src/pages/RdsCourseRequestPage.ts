@@ -27,12 +27,12 @@ export class RdsCourseRequestPage extends BasePage {
       /You may request for courses from your pre-advised courses list only/i
     );
     this.courseSelectLabel = this.page.getByText(/Course Codes:/i);
-    this.courseSelect = this.page.locator('select[name="requested_course"]');
+    this.courseSelect = this.page.locator('select[name="requested_course"], #requested_course');
     this.submitButton = this.page
       .getByRole('button', { name: /^(Submit|Request Course)$/i })
-      .or(this.page.locator('input[type="submit"][value="Request Course"]'))
+      .or(this.page.locator('#submit_btn, input[type="submit"][value="Request Course"]'))
       .first();
-    this.successAlert = this.page.locator('.alert.alert-success, .alert');
+    this.successAlert = this.page.locator('.page-content .alert-success, .alert.alert-success, .alert');
   }
 
   async goto(): Promise<void> {

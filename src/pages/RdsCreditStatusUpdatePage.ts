@@ -13,7 +13,7 @@ export class RdsCreditStatusUpdatePage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.pageHeading = this.page.getByText('Course Credit/Non-Credit Status Update Request Process');
+    this.pageHeading = this.page.locator('.page-content h2, h2, .page-header h1, h1').first();
     this.creditToNonCreditRadio = this.page.locator('input[name="purpose"][value="Credit to Non Credit"]');
     this.nonCreditToCreditRadio = this.page.locator('input[name="purpose"][value="Non Credit to Credit"]');
     this.coursesSelect = this.page.locator('#courses');

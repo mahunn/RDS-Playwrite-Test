@@ -22,9 +22,10 @@ export class RdsLoginPage extends BasePage {
   constructor(page: Page) {
     super(page);
 
-    this.brandLogo = this.page.getByText(/^RDS$/i).first();
+    this.brandLogo = this.page.locator('.auth-brand__seal, [alt*="Portal home"]').or(this.page.getByText(/^RDS$/i)).first();
     this.brandHeading = this.page
       .getByRole('heading', { name: /NSU Portal : Login|North South University|RDS/i })
+      .or(this.page.locator('.auth-brand__title'))
       .or(this.page.getByText(/NSU Portal : Login/i))
       .or(this.page.getByText(/^RDS$/i))
       .first();
@@ -35,16 +36,21 @@ export class RdsLoginPage extends BasePage {
       .or(this.page.getByLabel(/^Username$/i))
       .or(this.page.getByPlaceholder(/Please enter your username/i))
       .or(this.page.getByRole('textbox', { name: /NSU ID|username/i }))
+      .or(this.page.locator('#UserName, input[name="username"]'))
       .first();
-    this.nextButton = this.page.getByRole('button', { name: /^Next$/i });
+    this.nextButton = this.page
+      .getByRole('button', { name: /^Next$/i })
+      .or(this.page.locator('button[type="submit"][name="commit"], [data-auth-submit]').filter({ hasText: /next/i }))
+      .first();
 
     // Step 2: Password & Login
     this.welcomeHeading = this.page
       .getByRole('heading', { name: /^Welcome$/i })
+      .or(this.page.locator('.auth-brand__title, .auth-help__title'))
       .or(this.page.getByText(/^Welcome$/i))
       .first();
     this.usernameDisplay = this.page
-      .locator('.welcome-user, .user-id, [data-user-id]')
+      .locator('.auth-field__value, [title="Change Username"], .welcome-user, .user-id, [data-user-id]')
       .or(this.page.getByText(/^\d{7,10}$/))
       .first();
     this.passwordInput = this.page
@@ -52,20 +58,31 @@ export class RdsLoginPage extends BasePage {
       .or(this.page.getByLabel(/^Password$/i))
       .or(this.page.getByPlaceholder(/Please enter your password/i))
       .or(this.page.getByPlaceholder(/enter (your )?password/i))
+      .or(this.page.locator('input[type="password"], #password, #UserPassword, input[name="password"]'))
       .first();
-    this.twoFaInput = this.page.getByPlaceholder(/enter (authentication code|verification code|2fa)/i);
-    this.loginButton = this.page.getByRole('button', { name: /^Login$/i });
-    this.takeoverYesButton = this.page.getByRole('button', { name: /^Yes$/i }).first();
+    this.twoFaInput = this.page
+      .getByPlaceholder(/enter (authentication code|verification code|2fa)/i)
+      .or(this.page.locator('#twofa, input[name="twofa"], input[name="otp"]'))
+      .first();
+    this.loginButton = this.page
+      .getByRole('button', { name: /^Login$/i })
+      .or(this.page.locator('#login-submit-btn, button[name="commit"][value="Login"]'))
+      .first();
+    this.takeoverYesButton = this.page
+      .getByRole('button', { name: /^Yes$/i })
+      .or(this.page.locator('#btnYes, button[name="btnYes"], [data-confirm-takeover]'))
+      .first();
     this.alertBanner = this.page.getByRole('alert');
 
     // Footer & Auxiliary elements
     this.forgotPasswordLink = this.page
       .getByRole('link', { name: /Forgot (your )?password\??/i })
+      .or(this.page.locator('a[href*="forgetPassword"]'))
       .or(this.page.getByText(/Forgot (your )?password\??/i))
       .first();
     this.serverTime = this.page
       .getByText(/Current Server Time:/i)
-      .or(this.page.locator('.auth-meta__time, [data-auth-clock], #txt, time'))
+      .or(this.page.locator('[data-auth-clock], .auth-meta__time, #txt, time'))
       .first();
   }
 
@@ -77,7 +94,27 @@ export class RdsLoginPage extends BasePage {
   async enterUsername(username: string): Promise<void> {
     await this.usernameInput.fill(username);
     await this.nextButton.click();
-    await this.passwordInput.waitFor({ state: 'visible' });
+
+    // Fast-fail if server rejects username at Step 1 instead of silently waiting for password
+    const errorAlert = this.page
+      .locator('[data-auth-field-error], #UserName-error, .auth-field__error, #error_msg, .alert-danger')
+      .filter({ hasText: /\S+/ })
+      .first();
+
+    const outcome = await Promise.race([
+      this.passwordInput.waitFor({ state: 'visible', timeout: 7000 }).then(() => 'password_visible' as const),
+      errorAlert.waitFor({ state: 'visible', timeout: 7000 }).then(() => 'error_shown' as const),
+    ]).catch(() => 'timeout' as const);
+
+    if (outcome === 'error_shown') {
+      const errorMsg = (await errorAlert.innerText()).trim();
+      throw new Error(`RDS Login rejected username "${username}": ${errorMsg}`);
+    }
+
+    if (outcome === 'timeout') {
+      // In case of latency, perform standard wait for password visibility
+      await this.passwordInput.waitFor({ state: 'visible' });
+    }
   }
 
   async enterPasswordAndSubmit(password: string, twofaCode?: string): Promise<void> {

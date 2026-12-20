@@ -1,0 +1,9 @@
+{
+  "targetCourse": "INB400",
+  "targetSection": "1",
+  "targetCourseWithSection": "INB400.1",
+  "defaultPassword": "123",
+  "studentIds": [
+    "2512570"
+  ]
+}

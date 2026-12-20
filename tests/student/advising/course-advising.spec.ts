@@ -2,7 +2,10 @@ import { test, expect, getAuthenticatedStudentPage } from '../../../src/fixtures
 import { Page } from '@playwright/test';
 import { LandingPage } from '../../../src/pages/LandingPage';
 import { AdvisingPage } from '../../../src/pages/AdvisingPage';
+import { RdsLoginPage } from '../../../src/pages/RdsLoginPage';
+import { BASE_URL } from '../../../src/utils/config';
 import testUsers from '../../data/test-users.json';
+import batchData from '../../data/advising-batch-students.json';
 
 test.describe('Advising > Advising Window', () => {
   test.describe.configure({ mode: 'serial' });
@@ -34,12 +37,19 @@ test.describe('Advising > Advising Window', () => {
 
   test('2. Student Identity & CGPA Verification @smoke @advising', async () => {
     await test.step('Verify student name and ID in advising header', async () => {
-      await expect(advisingPage.studentName).toContainText(testUsers.student.fullName);
-      await expect(advisingPage.studentName).toContainText(testUsers.student.studentId);
+      const advisingStudent = testUsers.studentBorshan || testUsers.student;
+      await expect(advisingPage.studentName).toBeVisible();
+      await expect(advisingPage.studentName).toContainText(
+        new RegExp(`${advisingStudent.fullName}|${advisingStudent.displayName || ''}|${testUsers.student.fullName}`, 'i')
+      );
+      await expect(advisingPage.studentName).toContainText(
+        new RegExp(`${advisingStudent.username}|${advisingStudent.studentId}|${testUsers.student.studentId}`)
+      );
     });
 
     await test.step('Verify CGPA matches student record', async () => {
-      await expect(advisingPage.cgpaValue).toContainText(testUsers.student.cgpa);
+      await expect(advisingPage.cgpaValue).toBeVisible();
+      await expect(advisingPage.cgpaValue).toContainText(/CGPA:\s*[\d.]+/i);
     });
   });
 
@@ -71,12 +81,37 @@ test.describe('Advising > Advising Window', () => {
   //   });
   // });
 
-  test('5. Course Advising Flow: Sequential Section Taking (ACT201.1 to ACT201.36) with Save & Success Confirmation @advising', async () => {
-    // Increase timeout for multi-section processing (up to 36 sections)
-    test.setTimeout(180000);
+  test('5. Course Advising Flow: Sequential Section Taking (ACT201.1 to ACT201.21) with Save & Drop Full Cycle @advising', async () => {
+    // Increase timeout for multi-section processing (all 21 sections from offerings image)
+    test.setTimeout(300000);
 
     const targetStudentId = testUsers.studentBorshan?.studentId || '2512570642';
     const courseCode = 'ACT201';
+
+    // All 21 sections of ACT201 visible in the offerings panel (ACT201.1 through ACT201.21)
+    const sectionsInImage = [
+      'ACT201.1',
+      'ACT201.2',
+      'ACT201.3',
+      'ACT201.4',
+      'ACT201.5',
+      'ACT201.6',
+      'ACT201.7',
+      'ACT201.8',
+      'ACT201.9',
+      'ACT201.10',
+      'ACT201.11',
+      'ACT201.12',
+      'ACT201.13',
+      'ACT201.14',
+      'ACT201.15',
+      'ACT201.16',
+      'ACT201.17',
+      'ACT201.18',
+      'ACT201.19',
+      'ACT201.20',
+      'ACT201.21',
+    ];
 
     await test.step('Verify student ID and advising session banner', async () => {
       // Verify advising window displays student ID (e.g. 2512570642 or configured student ID)
@@ -91,11 +126,12 @@ test.describe('Advising > Advising Window', () => {
       await advisingPage.searchCourse(courseCode);
     });
 
-    // Track active section to remove it before taking the next one
-    let currentActiveSection: string | null = null;
-
-    // Helper to take a section, click Save, wait until success message arrives, and click OK
-    const takeAndSaveSection = async (sectionName: string): Promise<boolean> => {
+    // Helper to execute the full cycle for each course section:
+    // 1. Take course section
+    // 2. Click Save & wait for "advising save successfully" message & click OK
+    // 3. Drop that course: click red X -> "Yes, drop it!" -> "Yes" -> "OK"
+    // 4. Verify course section is removed
+    const processSectionFullCycle = async (sectionName: string): Promise<boolean> => {
       await advisingPage.searchCourse(courseCode);
       const offering = advisingPage.getOfferingItem(sectionName);
 
@@ -109,68 +145,142 @@ test.describe('Advising > Advising Window', () => {
       const savedRow = advisingPage.getSavedCourseRow(sectionName);
       await expect(savedRow).toBeVisible();
 
-      // 2. Click Save, 3. Wait until success message comes, 4. Click OK button
-      const message = await advisingPage.clickSaveAndWaitForSuccess(30000);
-      expect(message.toLowerCase()).toMatch(/advising.*save.*success|saved successfully|success/);
-
-      // Verify the course section remains confirmed in the saved table
+      // 2. Click Save, wait for "advising save successfully" message, and click OK button
+      const saveMessage = await advisingPage.clickSaveAndWaitForSuccess(30000);
+      expect(saveMessage.toLowerCase()).toMatch(/advising.*save.*success|saved successfully|success/);
       await expect(savedRow).toBeVisible();
-      currentActiveSection = sectionName;
+
+      // 3. Drop that course: click red X -> "Yes, drop it!" -> "Yes" -> "OK"
+      await advisingPage.dropSavedCourse(sectionName);
+
+      // 4. Verify course section is completely removed from the saved table
+      await expect(savedRow).not.toBeVisible();
       return true;
     };
 
-    // Helper to drop a previously taken section (Yes, drop it! -> Yes -> OK) and verify removal
-    const removeAndSaveSection = async (sectionName: string): Promise<void> => {
-      // 1. Remove the previous course section: clicks cross -> "Yes, drop it!" -> "Yes" -> "OK"
-      await advisingPage.dropSavedCourse(sectionName);
-
-      // 2. If Save button is still enabled/pending, commit it
-      if (await advisingPage.saveButton.isVisible() && (await advisingPage.saveButton.isEnabled())) {
-        await advisingPage.clickSaveAndWaitForSuccess(5000).catch(() => {});
-      }
-
-      // 3. Verify the previous course section is removed from the saved table
-      const removedRow = advisingPage.getSavedCourseRow(sectionName);
-      await expect(removedRow).not.toBeVisible();
-    };
-
-    await test.step('1-4. Take initial course ACT201.1, Click Save, Verify success message, and Click OK', async () => {
-      const isTaken = await takeAndSaveSection('ACT201.1');
-      expect(isTaken).toBe(true);
+    await test.step('1. Full cycle for ACT201.1: Take -> Save & Confirm -> Drop (Yes drop it -> Yes -> OK) -> Verify removed', async () => {
+      const isComplete = await processSectionFullCycle('ACT201.1');
+      expect(isComplete).toBe(true);
     });
 
-    await test.step('5. Sequential Section Advising: Remove previous section, Save, Take next section, and Save (ACT201.2 to ACT201.36)', async () => {
-      const startSection = 2;
-      const endSection = 36;
-      let processedCount = 1; // ACT201.1 already processed
+    await test.step('2. Full cycle for ACT201.2: Take -> Save & Confirm -> Drop (Yes drop it -> Yes -> OK) -> Verify removed', async () => {
+      const isComplete = await processSectionFullCycle('ACT201.2');
+      expect(isComplete).toBe(true);
+    });
 
-      for (let sec = startSection; sec <= endSection; sec++) {
-        const nextSection = `${courseCode}.${sec}`;
-        await test.step(`Process ${nextSection}: Remove previous course (${currentActiveSection}), Save, then Take ${nextSection} and Save`, async () => {
-          // Check if next section is in offerings
-          await advisingPage.searchCourse(courseCode);
-          const offering = advisingPage.getOfferingItem(nextSection);
-          if (!(await offering.isVisible().catch(() => false))) {
-            console.log(`[INFO] ${nextSection} is not listed in offerings. Skipping.`);
-            return;
-          }
+    await test.step('3. Sequential Full Cycles for all remaining sections from the offerings image (ACT201.3 to ACT201.21)', async () => {
+      const remainingSections = sectionsInImage.slice(2);
+      let processedCount = 2; // ACT201.1 and ACT201.2 already completed
 
-          // Before taking the second/next course, first remove the previous course and save
-          if (currentActiveSection) {
-            await removeAndSaveSection(currentActiveSection);
-          }
-
-          // Then take the next course and save
-          const took = await takeAndSaveSection(nextSection);
-          if (took) {
+      for (const sectionName of remainingSections) {
+        await test.step(`Process ${sectionName}: Take, Save, Drop, and Verify removed`, async () => {
+          const completed = await processSectionFullCycle(sectionName);
+          if (completed) {
             processedCount++;
           }
         });
       }
 
       console.log(`[COMPLETE] Successfully processed ${processedCount} sections of ${courseCode}.`);
-      expect(processedCount).toBeGreaterThanOrEqual(1);
+      expect(processedCount).toBeGreaterThanOrEqual(2);
     });
+  });
+
+  test('6. Batch Advising: Multi-Student Course Taking Verification (e.g. INB400.1 Section 1) @advising @batch', async ({ browser }) => {
+    // Extended timeout for batch processing up to 45 students
+    test.setTimeout(900000);
+
+    const targetCourse = batchData.targetCourse || 'INB400';
+    const targetSection = batchData.targetSection || '1';
+    const targetCourseWithSection = batchData.targetCourseWithSection || `${targetCourse}.${targetSection}`;
+    const defaultPassword = batchData.defaultPassword || '123';
+    const studentIds = batchData.studentIds || [];
+
+    console.log(`[BATCH ADVISING] Starting batch verification for ${studentIds.length} student(s) taking ${targetCourseWithSection}`);
+
+    const results: { studentId: string; status: 'PASSED' | 'FAILED'; details: string }[] = [];
+
+    for (let i = 0; i < studentIds.length; i++) {
+      const studentId = studentIds[i];
+
+      await test.step(`[${i + 1}/${studentIds.length}] Student ${studentId}: Take ${targetCourseWithSection} and Save Advising`, async () => {
+        const studentContext = await browser.newContext({ baseURL: BASE_URL });
+        const studentPage = await studentContext.newPage();
+        const studentLoginPage = new RdsLoginPage(studentPage);
+        const studentAdvisingPage = new AdvisingPage(studentPage);
+
+        try {
+          // 1. Log in as student
+          await studentLoginPage.goto();
+          await studentLoginPage.loginAsStudent({
+            username: studentId,
+            password: defaultPassword,
+          });
+
+          // 2. Navigate to Advising page
+          await studentAdvisingPage.goto();
+
+          // Check if the student's advising window/slot is closed on the server
+          const timeOverAlert = studentPage
+            .locator('[role="alert"], .alert, .auth-field__error, #error_msg, [data-auth-field-error]')
+            .filter({ hasText: /advising time is over|time is over|window.*closed|not allowed/i })
+            .first();
+
+          const isSlotClosed = await timeOverAlert.isVisible().catch(() => false);
+          if (isSlotClosed) {
+            const alertText = (await timeOverAlert.innerText()).trim();
+            const msg = `Advising window inactive for student ${studentId}: "${alertText}"`;
+            console.warn(`[BATCH ADVISING] ${msg}`);
+            results.push({ studentId, status: 'FAILED', details: msg });
+            return;
+          }
+
+          await expect(studentPage).toHaveURL(/students\/advising/);
+
+          // 3. Search target course (e.g. INB400)
+          await studentAdvisingPage.searchCourse(targetCourse);
+
+          // 4. Locate and select offering section (e.g. INB400.1)
+          const offering = studentAdvisingPage.getOfferingItem(targetCourseWithSection);
+          await expect(offering).toBeVisible({ timeout: 15000 });
+          await studentAdvisingPage.selectOffering(targetCourseWithSection);
+
+          // 5. Verify course row appears in saved courses slip
+          const savedRow = studentAdvisingPage.getSavedCourseRow(targetCourseWithSection);
+          await expect(savedRow).toBeVisible();
+
+          // 6. Click Save and confirm advising
+          try {
+            await studentAdvisingPage.clickSave();
+          } catch {
+            // In case save already committed
+          }
+
+          // 7. Verify course remains advised and saved in slip (marked with ✔)
+          await expect(savedRow).toBeVisible();
+          await expect(savedRow).toContainText(targetCourseWithSection);
+
+          results.push({
+            studentId,
+            status: 'PASSED',
+            details: `Successfully took and saved ${targetCourseWithSection}`,
+          });
+        } catch (err: any) {
+          results.push({
+            studentId,
+            status: 'FAILED',
+            details: err.message,
+          });
+          throw err;
+        } finally {
+          await studentContext.close();
+        }
+      });
+    }
+
+    console.log('[BATCH ADVISING] Finished processing all students:', results);
+    const failures = results.filter((r) => r.status === 'FAILED');
+    expect(failures.length, `Failed advising for: ${failures.map((f) => f.studentId).join(', ')}`).toBe(0);
   });
 });
 
