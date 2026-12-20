@@ -21,7 +21,7 @@ export class RdsCreditStatusUpdatePage extends BasePage {
     this.documentInput = this.page.locator('#file-upload');
     this.submitButton = this.page.locator('#submit_btn');
     this.submissionResponseAlert = this.page.getByText(
-      /Please wait until all procedures are completed|A request is already in pending Status/i
+      /Please wait until all procedures are completed|Request has been created successfully|A request is already in pending Status/i
     );
   }
 

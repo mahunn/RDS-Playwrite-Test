@@ -23,7 +23,11 @@ async function ensureSingleStudentAuthenticated(
 ): Promise<void> {
   const mainAuthPath = path.join(authDir, 'student.json');
 
-  if (fs.existsSync(mainAuthPath)) {
+  const isFresh =
+    fs.existsSync(mainAuthPath) &&
+    Date.now() - fs.statSync(mainAuthPath).mtimeMs < 4 * 60 * 1000;
+
+  if (isFresh) {
     try {
       const probeContext = await browser.newContext({
         storageState: mainAuthPath,

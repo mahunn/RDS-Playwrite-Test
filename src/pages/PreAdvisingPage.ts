@@ -24,8 +24,9 @@ export class PreAdvisingPage extends BasePage {
   readonly chosenCoursesTable: Locator;
   readonly chosenCourseRows: Locator;
 
-  // Fallback Alert (If evaluation is required before pre-advising)
+  // Fallback Alert (If evaluation is required or pre-advising is closed)
   readonly incompleteEvaluationAlert: Locator;
+  readonly notOpenAlert: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -46,7 +47,11 @@ export class PreAdvisingPage extends BasePage {
     this.optionD = this.page.locator('div, li, button, label').filter({ hasText: /^D\.\s*/i }).first();
 
     // Pre Advising Dashboard Controls
-    this.pageHeading = this.page.getByText(/Pre Advising/i).first();
+    this.pageHeading = this.page
+      .locator('.page-content')
+      .getByText(/Pre[- ]?Advising/i)
+      .filter({ hasNotText: /not open/i })
+      .first();
     this.maxAllowedCoursesBadge = this.page.getByText(/Max Allowed Course:\s*\d+/i).first();
     this.maxAllowedCreditsBadge = this.page.getByText(/Max Allowed Credit:\s*\d+/i).first();
 
@@ -61,6 +66,7 @@ export class PreAdvisingPage extends BasePage {
 
     // Auxiliary Alert
     this.incompleteEvaluationAlert = this.page.getByText(/Faculty Evaluation is Incomplete/i).first();
+    this.notOpenAlert = this.page.getByText(/Pre Advising is not open/i).first();
   }
 
   async goto(): Promise<void> {

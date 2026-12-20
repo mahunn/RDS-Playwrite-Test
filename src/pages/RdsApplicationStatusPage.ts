@@ -3,12 +3,14 @@ import { BasePage } from './BasePage';
 
 export class RdsApplicationStatusPage extends BasePage {
   readonly applicationsTable: Locator;
+  readonly emptyStateHeading: Locator;
   readonly tableRows: Locator;
   readonly searchInput: Locator;
 
   constructor(page: Page) {
     super(page);
     this.applicationsTable = this.page.locator('#other_re_table');
+    this.emptyStateHeading = this.page.getByRole('heading', { name: /No Task Created/i });
     this.tableRows = this.page.locator('#other_re_table tbody tr');
     this.searchInput = this.page.locator('#other_re_table_filter input, input[type="search"]');
   }

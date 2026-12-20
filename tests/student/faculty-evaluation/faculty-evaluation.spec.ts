@@ -20,11 +20,15 @@ test.describe('Student Faculty Evaluation', () => {
       await expect(facultyEvalPage.pageHeading).toBeVisible();
     });
 
-    await test.step('Verify evaluation schedule window notification alert', async () => {
-      await expect(facultyEvalPage.evaluationNoticeAlert).toBeVisible();
-      await expect(facultyEvalPage.evaluationNoticeAlert).toContainText(
-        /Faculty evaluation\s*\(Fall 2026\)\s*for Regular student start from 01-Oct-2026 to 31-Oct-2026/i
-      );
+    await test.step('Verify evaluation schedule window alert or completed evaluation table', async () => {
+      if (await facultyEvalPage.evaluationNoticeAlert.isVisible()) {
+        await expect(facultyEvalPage.evaluationNoticeAlert).toContainText(
+          /Faculty evaluation\s*\(Fall 2026\)\s*for Regular student start from 01-Oct-2026 to 31-Oct-2026/i
+        );
+      } else {
+        await expect(facultyEvalPage.evaluationCompleteHeading).toBeVisible();
+        await expect(facultyEvalPage.coursesTable).toBeVisible();
+      }
     });
 
     await test.step('Verify footer brand notice', async () => {

@@ -1,5 +1,5 @@
 {
-  "courseCode": "ENG102",
+  "courseCode": "CSE115",
   "description": "Course inclusion request submitted via automated QA test.",
   "signatureFile": "tests/data/sample-signature.png",
   "expectedSuccessMessage": "Please wait until all procedures are completed, no further communication required."

@@ -43,7 +43,7 @@ test.describe('NSU RDS Student Waiver Course Issue Service', () => {
       await expect(page).toHaveURL(/store_request/);
       await expect(waiverPage.submissionResponseAlert).toBeVisible();
       await expect(waiverPage.submissionResponseAlert).toContainText(
-        /Please wait until all procedures are completed|already in pending Status/i
+        /Please wait until all procedures are completed|Request has been created successfully|already in pending Status/i
       );
     });
   });

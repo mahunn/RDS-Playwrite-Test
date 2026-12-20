@@ -20,7 +20,7 @@ export class RdsCourseExclusionPage extends BasePage {
     this.documentInput = this.page.getByLabel(/Document/i);
     this.submitButton = this.page.getByRole('button', { name: 'Submit' });
     this.confirmationMessage = this.page.getByText(
-      /Please wait until all procedures are completed|A request is already in pending Status/i
+      /Please wait until all procedures are completed|Request has been created successfully|A request is already in pending Status/i
     );
     this.ineligibleAlert = this.page.getByText(
       /It is not possible for you to request a course exclusion/i

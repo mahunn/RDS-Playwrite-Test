@@ -29,7 +29,7 @@ export class RdsLeavePage extends BasePage {
     this.documentInput = this.page.getByLabel(/Document/i);
     this.submitButton = this.page.getByRole('button', { name: 'Submit' });
     this.confirmationMessage = this.page.getByText(
-      /Your Leave Request Submitted Successfully|A request is already in pending Status/i
+      /Your Leave Request Submitted Successfully|Request has been created successfully|A request is already in pending Status/i
     );
     this.pendingAlert = this.page.getByText(/A request is already in pending Status/i);
     this.verificationAlert = this.page

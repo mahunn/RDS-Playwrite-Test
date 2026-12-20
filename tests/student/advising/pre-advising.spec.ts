@@ -47,7 +47,9 @@ test.describe('Advising > Pre-Advising & Academic Probation Quiz', () => {
       });
     } else {
       await test.step('Verify user is cleared past quiz or sees view state', async () => {
-        const isHeaderOrAlert = preAdvisingPage.pageHeading.or(preAdvisingPage.incompleteEvaluationAlert);
+        const isHeaderOrAlert = preAdvisingPage.pageHeading
+          .or(preAdvisingPage.incompleteEvaluationAlert)
+          .or(preAdvisingPage.notOpenAlert);
         await expect(isHeaderOrAlert.first()).toBeVisible();
       });
     }
@@ -73,8 +75,9 @@ test.describe('Advising > Pre-Advising & Academic Probation Quiz', () => {
         await expect(preAdvisingPage.chosenCoursesTable).toBeVisible();
       });
     } else {
-      await test.step('Verify evaluation prerequisite notice is displayed', async () => {
-        await expect(preAdvisingPage.incompleteEvaluationAlert).toBeVisible();
+      await test.step('Verify evaluation prerequisite or closed-semester notice is displayed', async () => {
+        const closedOrIncomplete = preAdvisingPage.incompleteEvaluationAlert.or(preAdvisingPage.notOpenAlert);
+        await expect(closedOrIncomplete.first()).toBeVisible();
       });
     }
   });

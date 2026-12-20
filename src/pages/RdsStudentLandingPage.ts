@@ -148,7 +148,12 @@ export class RdsStudentLandingPage extends BasePage {
 
   async navigateToAdvising(): Promise<AdvisingPage> {
     await this.openAdvisingMenu();
-    await this.advisingWindowLink.click();
+    const href = await this.advisingWindowLink.getAttribute('href');
+    if (href && /students\/advising/i.test(href)) {
+      await this.advisingWindowLink.click();
+    } else {
+      await this.page.goto('students/advising');
+    }
     await this.waitForReady();
     return new AdvisingPage(this.page);
   }
