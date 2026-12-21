@@ -93,6 +93,9 @@ test.describe('Advising > Advising Slip Print Validation', () => {
     const advisingPage = new AdvisingPage(sharedPage);
     await advisingPage.goto();
 
+    const closedReason = await advisingPage.getClosedWindowReason();
+    test.skip(!!closedReason, `Advising window closed on portal: ${closedReason}`);
+
     const courseCode = 'ACT201';
 
     // All 21 sections of ACT201 visible in the offerings panel (ACT201.1 through ACT201.21)

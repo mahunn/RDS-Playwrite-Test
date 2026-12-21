@@ -11,12 +11,18 @@ test.describe('Advising > Advising Window', () => {
   test.describe.configure({ mode: 'serial' });
   let sharedPage: Page;
   let advisingPage: AdvisingPage;
+  let advisingClosedReason: string | null = null;
 
   test.beforeAll(async ({ browser }) => {
     sharedPage = await getAuthenticatedStudentPage(browser);
     const landingPage = new LandingPage(sharedPage);
     await landingPage.goto();
     advisingPage = await landingPage.navigateToAdvising();
+    advisingClosedReason = await advisingPage.getClosedWindowReason();
+  });
+
+  test.beforeEach(() => {
+    test.skip(!!advisingClosedReason, `Advising window closed on portal: ${advisingClosedReason}`);
   });
 
   test.afterAll(async () => {

@@ -34,6 +34,7 @@ export class AdvisingPage extends BasePage {
   readonly confirmDropYesButton: Locator;
   readonly confirmationMessageModal: Locator;
   readonly confirmationOkButton: Locator;
+  readonly closedWindowNotice: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -96,6 +97,28 @@ export class AdvisingPage extends BasePage {
     this.confirmationOkButton = this.confirmationMessageModal
       .locator('input[value="OK"], .swal2-confirm, button.swal2-confirm, input[type="button"], button')
       .first();
+    this.closedWindowNotice = page
+      .getByRole('heading', { name: /Student Advising is not yet enabled/i })
+      .or(page.getByText(/Student Advising is not yet enabled|Your Advising Time is over|You are not eligible to advise/i))
+      .first();
+  }
+
+  /**
+   * Waits for either the advising search box or a closed-window notice and returns
+   * the notice text when advising is disabled/expired on the portal.
+   */
+  async getClosedWindowReason(timeoutMs = 8000): Promise<string | null> {
+    await Promise.race([
+      this.courseInputField.waitFor({ state: 'visible', timeout: timeoutMs }).catch(() => {}),
+      this.closedWindowNotice.waitFor({ state: 'visible', timeout: timeoutMs }).catch(() => {}),
+    ]);
+    if (await this.courseInputField.isVisible().catch(() => false)) {
+      return null;
+    }
+    if (await this.closedWindowNotice.isVisible().catch(() => false)) {
+      return (await this.closedWindowNotice.innerText()).trim();
+    }
+    return null;
   }
 
   async goto(): Promise<void> {

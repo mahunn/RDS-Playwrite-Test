@@ -117,6 +117,7 @@ tests/student/
    - Clicking a drop icon (`removeCourse`) updates client state only; `dropSavedCourse()` must call `clickSaveAndWaitForSuccess()` to persist changes in DB before reloading.
    - Sequential `ACT201.1..21` loops use `trySelectOffering()` to detect/dismiss `.boxy-wrapper` clash alerts and skip clashing sections cleanly.
    - Batch advising (`2512570` taking `INB400.1`) hits the 14-credit limit if leftover `ACT201.*` rows remain on the slip; clean up stale `ACT201.*` test rows when that credit-cap alert occurs.
+   - When the portal advising window is closed/expired (`Student Advising is not yet enabled.` or `Your Advising Time is over`), `AdvisingPage.getClosedWindowReason()` returns the notice text so advising-window specs skip cleanly instead of timing out for 5 minutes.
 4. **Form & Heading Locators on `http://10.102.11.101:9090/`:**
    - `RdsForgotPasswordPage.pageHeading`: matches `getByText(/Forgot Your Password/i)` (`<p>` tag).
    - `PreAdvisedCoursesPage.chosenCoursesHeading`: matches `<h2>` (`Your chosen courses`).
@@ -125,6 +126,8 @@ tests/student/
    - `RdsCreditStatusUpdatePage` & `RdsLeavePage`: include explicit `getByText(...)` fallback on `pageHeading`.
    - `tests/student/attendance/attendance.spec.ts`: test #3 iterates `courseRows` to find a course with `lectureRows.count() > 0` (dropped/new `ACT201.1` has 0 lecture logs).
    - `tests/student/course-request/course-request.spec.ts`: `navigateToCourseRequest` falls back to `common/feedback/RequestCourse`, accepting either requested-courses heading or pre-advised notice.
+   - `tests/student/faculty-evaluation/faculty-evaluation.spec.ts`: match dynamic evaluation schedule date range (`DD-Mon-YYYY to DD-Mon-YYYY`) instead of hardcoded dates.
+   - `tests/student/home/student-home.spec.ts`: closed advising check accepts `Student Advising is not yet enabled.` or `Your Advising Time is over` in addition to `You are not eligible to advise`.
 5. **Known Server-Side Blockers on `http://10.102.11.101:9090/` (Assertions Kept Strict):**
    - `tests/student/service/car-parking.spec.ts`: `POST common/service/carParkingNewRequest` redirects to `carParkingRequestDashboard` with `"No application found"` without persisting the submitted row. Keep `expect(createdRow).toBeVisible()` intact so the server bug stays visible.
    - `tests/faculty/` & `tests/chairman/`: `sva` and `chair.ece` prompt for a `2FA Code` (`#twofa`) on `common/login/preLogin` with no TOTP secret in test data.
