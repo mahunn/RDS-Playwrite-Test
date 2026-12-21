@@ -21,9 +21,15 @@ export class PreAdvisedCoursesPage extends BasePage {
     super(page);
 
     // Scope to semantic container and structural headers instead of volatile text
-    this.pageHeading = this.page.locator('.page-header h1, h1').first();
-    this.chosenCoursesHeading = this.page.locator('.page-content h4, .page-content h3').first();
-    this.notPreAdvisedHeading = this.page.locator('.page-content h1[style*="red"], .page-content .col-xs-12 h1').first();
+    this.pageHeading = this.page.getByRole('heading', { name: /Pre Advising/i }).or(this.page.locator('.page-header h1, h1')).first();
+    this.chosenCoursesHeading = this.page
+      .getByRole('heading', { name: /Your chosen courses/i })
+      .or(this.page.locator('.page-content h2, .page-content h3, .page-content h4'))
+      .first();
+    this.notPreAdvisedHeading = this.page
+      .getByText(/You Have not Pre-Advised/i)
+      .or(this.page.locator('.page-content h1[style*="red"]'))
+      .first();
     this.coursesTable = this.page.locator('.page-content table').first();
     this.tableHeaders = this.coursesTable.locator('th');
     this.courseRows = this.coursesTable.locator('tbody tr');

@@ -19,7 +19,7 @@ export async function getAuthenticatedStudentContext(browser: Browser): Promise<
 
   // Fallback: Perform fresh single login if auth.setup has not run
   fs.mkdirSync(authDir, { recursive: true });
-  const freshContext = await browser.newContext({ baseURL: BASE_URL });
+  const freshContext = await browser.newContext({ baseURL: BASE_URL, storageState: undefined });
   const loginPageContext = await freshContext.newPage();
   const loginPage = new RdsLoginPage(loginPageContext);
   await loginPage.goto();

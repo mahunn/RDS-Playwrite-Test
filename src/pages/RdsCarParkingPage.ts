@@ -40,8 +40,14 @@ export class RdsCarParkingPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.pageHeading = this.page.locator('.page-content h2, h2, .page-header h1, h1').first();
-    this.addNewButton = this.page.locator('a[href*="carParkingForm"], button#addNew, #addNew, .page-content a.btn, input[value="Add New"]').first();
+    this.pageHeading = this.page
+      .getByRole('heading', { name: 'NSU Car Parking Service' })
+      .or(this.page.locator('.page-content h2, h2, .page-header h1, h1'))
+      .first();
+    this.addNewButton = this.page
+      .getByRole('button', { name: 'Add New' })
+      .or(this.page.locator('a[href*="carParkingForm"], button#addNew, #addNew, input[value="Add New"]'))
+      .first();
     this.vehicleTypeSelect = this.page.locator('#vehicleType');
     this.vehicleRegNoInput = this.page.locator('#vehicleRegNo');
     this.vehicleModelInput = this.page.locator('#vehicleModel');

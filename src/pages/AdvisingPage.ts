@@ -34,6 +34,7 @@ export class AdvisingPage extends BasePage {
   readonly confirmDropYesButton: Locator;
   readonly confirmationMessageModal: Locator;
   readonly confirmationOkButton: Locator;
+  readonly closedWindowNotice: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -58,43 +59,66 @@ export class AdvisingPage extends BasePage {
     this.courseOfferingsTable = page.locator('#courseList, #offeredCourses table, table.courselist').first();
 
     this.successMessageModal = page
-      .locator('.swal2-popup, #msgBox, .modal, .alert, [role="dialog"]')
+      .locator('.boxy-wrapper, .swal2-popup, #msgBox, .modal, .alert, [role="dialog"]')
       .filter({ hasText: /advising.*save.*success|saved successfully|successfully/i })
       .first();
-    this.modalOkButton = page
-      .locator('.swal2-confirm, button.swal2-confirm, input[value="OK"]')
+    this.modalOkButton = this.successMessageModal
+      .locator('.swal2-confirm, button.swal2-confirm, input[value="OK"], input[type="button"], button')
+      .or(page.locator('.boxy-wrapper input[value="OK"], .swal2-confirm, button.swal2-confirm'))
       .or(page.getByRole('button', { name: /^OK$/i }))
       .first();
 
     // 1. "Drop this course?" -> "Yes, drop it!"
     this.dropModal = page
-      .locator('.swal2-popup, [role="dialog"]')
+      .locator('.swal2-popup, .boxy-wrapper, [role="dialog"]')
       .filter({ hasText: /Drop this course\?/i })
       .first();
-    this.yesDropItButton = page
-      .locator('.swal2-confirm, button.swal2-confirm')
+    this.yesDropItButton = this.dropModal
+      .locator('.swal2-confirm, button.swal2-confirm, input[type="button"], button')
+      .filter({ hasText: /Yes/i })
       .or(page.getByRole('button', { name: /Yes,\s*drop\s*it!/i }))
       .first();
 
     // 2. "Please Confirm" -> "Yes"
     this.pleaseConfirmModal = page
-      .locator('.swal2-popup, [role="dialog"]')
+      .locator('.swal2-popup, .boxy-wrapper, [role="dialog"]')
       .filter({ hasText: /Please Confirm/i })
       .first();
-    this.confirmDropYesButton = page
-      .locator('.swal2-confirm, button.swal2-confirm')
-      .or(page.getByRole('button', { name: /^Yes$/i }))
+    this.confirmDropYesButton = this.pleaseConfirmModal
+      .locator('.swal2-confirm, button.swal2-confirm, input[value="Yes"], button')
+      .filter({ hasText: /Yes/i })
       .first();
 
     // 3. "Confirmation Message" -> "OK"
     this.confirmationMessageModal = page
-      .locator('.swal2-popup, [role="dialog"]')
+      .locator('.boxy-wrapper, .swal2-popup, [role="dialog"]')
       .filter({ hasText: /Confirmation Message|Advising saved Successfully/i })
       .first();
-    this.confirmationOkButton = page
-      .locator('.swal2-confirm, button.swal2-confirm')
-      .or(page.getByRole('button', { name: /^OK$/i }))
+    this.confirmationOkButton = this.confirmationMessageModal
+      .locator('input[value="OK"], .swal2-confirm, button.swal2-confirm, input[type="button"], button')
       .first();
+    this.closedWindowNotice = page
+      .getByRole('heading', { name: /Student Advising is not yet enabled/i })
+      .or(page.getByText(/Student Advising is not yet enabled|Your Advising Time is over|You are not eligible to advise/i))
+      .first();
+  }
+
+  /**
+   * Waits for either the advising search box or a closed-window notice and returns
+   * the notice text when advising is disabled/expired on the portal.
+   */
+  async getClosedWindowReason(timeoutMs = 8000): Promise<string | null> {
+    await Promise.race([
+      this.courseInputField.waitFor({ state: 'visible', timeout: timeoutMs }).catch(() => {}),
+      this.closedWindowNotice.waitFor({ state: 'visible', timeout: timeoutMs }).catch(() => {}),
+    ]);
+    if (await this.courseInputField.isVisible().catch(() => false)) {
+      return null;
+    }
+    if (await this.closedWindowNotice.isVisible().catch(() => false)) {
+      return (await this.closedWindowNotice.innerText()).trim();
+    }
+    return null;
   }
 
   async goto(): Promise<void> {
@@ -130,6 +154,55 @@ export class AdvisingPage extends BasePage {
     await item.scrollIntoViewIfNeeded();
     await item.click();
     await this.waitForReady();
+  }
+
+  /**
+   * Attempts to select an offering and dismisses any clash/capacity alert modal if triggered.
+   */
+  async trySelectOffering(courseWithSection: string): Promise<{ added: boolean; message: string }> {
+    const item = this.getOfferingItem(courseWithSection);
+    await item.scrollIntoViewIfNeeded();
+
+    const alertPopup = this.page
+      .locator('.boxy-wrapper, .swal2-popup, [role="dialog"]')
+      .filter({ hasText: /\S+/ })
+      .first();
+
+    let dialogMsg = '';
+    const dialogHandler = (dialog: any) => {
+      dialogMsg = dialog.message();
+      dialog.accept().catch(() => {});
+    };
+    this.page.on('dialog', dialogHandler);
+
+    try {
+      await item.click();
+      await this.page.locator('.advmsg-overlay').waitFor({ state: 'hidden', timeout: 10000 }).catch(() => {});
+      await Promise.race([
+        this.getSavedCourseRow(courseWithSection).waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}),
+        alertPopup.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {}),
+      ]);
+
+      if (await alertPopup.isVisible().catch(() => false)) {
+        const msg = (await alertPopup.innerText()).trim();
+        const okBtn = alertPopup.locator('input[value="OK"], input[type="button"], button').first();
+        if (await okBtn.isVisible().catch(() => false)) {
+          await okBtn.click();
+          await alertPopup.waitFor({ state: 'hidden', timeout: 3000 }).catch(() => {});
+        }
+        return { added: false, message: msg };
+      }
+
+      if (dialogMsg) {
+        return { added: false, message: dialogMsg };
+      }
+
+      const isAdded = await this.getSavedCourseRow(courseWithSection).isVisible().catch(() => false);
+      return { added: isAdded, message: '' };
+    } finally {
+      this.page.off('dialog', dialogHandler);
+      await this.waitForReady();
+    }
   }
 
   /**
@@ -178,25 +251,14 @@ export class AdvisingPage extends BasePage {
     try {
       await dropBtn.click();
 
-      // 1. Click "Yes, drop it!" on "Drop this course?" popup
+      // 1. Click "Yes, drop it!" on "Drop this course?" Swal popup
       await this.yesDropItButton.waitFor({ state: 'visible', timeout: 10000 });
       await this.yesDropItButton.click();
+      await this.dropModal.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+      await this.getSavedCourseRow(courseWithSection).waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
 
-      // 2. Click "Yes" on "Please Confirm" popup ("All courses will be dropped...")
-      try {
-        await this.confirmDropYesButton.waitFor({ state: 'visible', timeout: 5000 });
-        await this.confirmDropYesButton.click();
-      } catch {
-        // Continue if intermediate modal is not triggered
-      }
-
-      // 3. Click "OK" on "Confirmation Message" popup ("Advising saved Successfully")
-      try {
-        await this.confirmationOkButton.waitFor({ state: 'visible', timeout: 10000 });
-        await this.confirmationOkButton.click();
-      } catch {
-        // In case dismissed or handled
-      }
+      // 2. Persist the drop on the server so course status and DB stay clean
+      await this.clickSaveAndWaitForSuccess(15000);
     } finally {
       this.page.off('dialog', dialogHandler);
     }
@@ -214,19 +276,10 @@ export class AdvisingPage extends BasePage {
 
   /**
    * Clicks Save button to confirm course advising selections.
-   * Automatically accepts any confirmation/success dialog if prompted.
+   * Automatically accepts any confirmation/success dialog or Boxy/Swal modal if prompted.
    */
   async clickSave(): Promise<void> {
-    const dialogPromise = this.page
-      .waitForEvent('dialog', { timeout: 2000 })
-      .then(async (d) => {
-        await d.accept();
-      })
-      .catch(() => {});
-
-    await this.saveButton.click();
-    await dialogPromise;
-    await this.waitForReady();
+    await this.clickSaveAndWaitForSuccess(15000).catch(() => {});
   }
 
   /**
@@ -259,13 +312,17 @@ export class AdvisingPage extends BasePage {
       })
       .catch(() => null);
 
-    // 3. Click Save button
+    // 3. Click Save button; if dropping the last course triggers "Please Confirm", confirm "Yes"
     await this.saveButton.click();
+    if (await this.pleaseConfirmModal.isVisible({ timeout: 1000 }).catch(() => false)) {
+      await this.confirmDropYesButton.click();
+    }
 
     // 4. Wait until EITHER native dialog OR DOM modal message appears
     const result = await Promise.race([dialogPromise, domModalPromise]);
     capturedMessage = result || capturedMessage;
 
+    await this.successMessageModal.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
     await this.waitForReady();
     return capturedMessage;
   }

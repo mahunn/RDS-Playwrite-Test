@@ -71,12 +71,24 @@ test.describe('Student Attendance Records', () => {
       await expect(attendancePage.coursesTable).toBeVisible();
     });
 
-    await test.step('Click Check Attendance for the first course', async () => {
-      const firstCourseCode = (await attendancePage.courseRows.first().locator('td:nth-child(1)').innerText()).trim();
-      expect(firstCourseCode).toBeTruthy();
+    await test.step('Open Check Attendance for a course with recorded lecture logs', async () => {
+      const rowCount = await attendancePage.courseRows.count();
+      expect(rowCount).toBeGreaterThan(0);
 
-      await attendancePage.clickCheckAttendance(firstCourseCode);
-      await expect(page).toHaveURL(/getCoursesAttendanceByStudentNumber/);
+      let foundLogs = false;
+      for (let i = 0; i < rowCount; i++) {
+        const courseCode = (await attendancePage.courseRows.nth(i).locator('td:nth-child(1)').innerText()).trim();
+        await attendancePage.clickCheckAttendance(courseCode);
+        await expect(page).toHaveURL(/getCoursesAttendanceByStudentNumber/);
+
+        if ((await attendancePage.lectureRows.count()) > 0) {
+          foundLogs = true;
+          break;
+        }
+        await attendancePage.clickBack();
+        await expect(attendancePage.coursesTable).toBeVisible();
+      }
+      expect(foundLogs).toBe(true);
     });
 
     await test.step('Verify Class Attendance detail page header and summary details', async () => {

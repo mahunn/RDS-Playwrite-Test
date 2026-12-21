@@ -18,7 +18,11 @@ export class RdsLeavePage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.pageHeading = this.page.locator('.page-content h2, h2, .page-header h1, h1').first();
+    this.pageHeading = this.page
+      .getByRole('heading', { name: /Application for Leave/i })
+      .or(this.page.getByText('Application for Leave'))
+      .or(this.page.locator('.page-content h2, h2, .page-header h1, h1'))
+      .first();
     this.applyDateInput = this.page.locator('#apply_date');
     this.leaveFromInput = this.page.locator('#leave_from');
     this.leaveToInput = this.page.locator('#leave_to');

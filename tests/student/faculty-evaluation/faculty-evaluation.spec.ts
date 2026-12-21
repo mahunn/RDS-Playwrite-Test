@@ -23,7 +23,7 @@ test.describe('Student Faculty Evaluation', () => {
     await test.step('Verify evaluation schedule window alert or completed evaluation table', async () => {
       if (await facultyEvalPage.evaluationNoticeAlert.isVisible()) {
         await expect(facultyEvalPage.evaluationNoticeAlert).toContainText(
-          /Faculty evaluation\s*\(Fall 2026\)\s*for Regular student start from 01-Oct-2026 to 31-Oct-2026/i
+          /Faculty evaluation\s*\([^)]+\)\s*for\s+[\w\s]+\s+start from\s+\d{2}-[A-Za-z]{3}-\d{4}\s+to\s+\d{2}-[A-Za-z]{3}-\d{4}/i
         );
       } else {
         await expect(facultyEvalPage.evaluationCompleteHeading).toBeVisible();

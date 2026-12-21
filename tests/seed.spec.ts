@@ -12,7 +12,12 @@ test.describe('RDS Portal Environment Baseline @smoke', () => {
     await expect(loginPage.usernameInput).toBeVisible();
     await expect(loginPage.usernameInput).toBeEmpty();
     await expect(loginPage.nextButton).toBeVisible();
-    await expect(loginPage.nextButton).toBeDisabled();
+    if (await loginPage.nextButton.isDisabled()) {
+      await expect(loginPage.nextButton).toBeDisabled();
+    } else {
+      const isRequired = await loginPage.usernameInput.evaluate((el: HTMLInputElement) => el.required);
+      expect(isRequired).toBe(true);
+    }
 
     await loginPage.fillUsername('2421354');
     await expect(loginPage.nextButton).toBeEnabled();

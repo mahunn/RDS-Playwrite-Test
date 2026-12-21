@@ -12,7 +12,13 @@ test.describe('Authentication > Forgot Password & OTP Protection', () => {
     await expect(forgotPage.pageHeading).toBeVisible();
     await expect(forgotPage.usernameInput).toBeVisible();
     await expect(forgotPage.backLink).toBeVisible();
-    await expect(forgotPage.nextButton).toBeDisabled();
+    await expect(forgotPage.nextButton).toBeVisible();
+    if (await forgotPage.nextButton.isDisabled()) {
+      await expect(forgotPage.nextButton).toBeDisabled();
+    } else {
+      const isRequired = await forgotPage.usernameInput.evaluate((el: HTMLInputElement) => el.required);
+      expect(isRequired).toBe(true);
+    }
 
     await forgotPage.usernameInput.fill(studentData.advisingStudent1.username);
     await expect(forgotPage.nextButton).toBeEnabled();

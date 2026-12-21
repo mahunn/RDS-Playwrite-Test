@@ -39,7 +39,13 @@ test.describe('Student Portal > Home & Activity Status', () => {
       if (isAdvisingOpen) {
         await expect(page.locator('#searchText').or(page.getByRole('searchbox'))).toBeVisible();
       } else {
-        await expect(loginPage.alertBanner).toContainText(/You are not eligible to advise/i);
+        const closedOrIneligibleNotice = loginPage.alertBanner
+          .or(page.getByRole('heading', { name: /Student Advising is not yet enabled/i }))
+          .or(page.getByText(/You are not eligible to advise|Your Advising Time is over|Student Advising is not yet enabled/i))
+          .first();
+        await expect(closedOrIneligibleNotice).toContainText(
+          /You are not eligible to advise|Your Advising Time is over|Student Advising is not yet enabled/i
+        );
       }
     }
   });

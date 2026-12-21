@@ -293,8 +293,16 @@ export class RdsStudentLandingPage extends BasePage {
   }
 
   async navigateToWritingCenter(): Promise<RdsWritingCenterPage> {
-    await this.servicesMenuLink.click();
-    await this.writingCenterSubmenuLink.click({ force: true });
+    if (!(await this.writingCenterSubmenuLink.isVisible().catch(() => false))) {
+      await this.servicesMenuLink.click();
+      await this.writingCenterSubmenuLink.waitFor({ state: 'visible', timeout: 5000 }).catch(async () => {
+        await this.servicesMenuLink.click();
+      });
+    }
+    await Promise.all([
+      this.page.waitForURL(/writing-centers/, { timeout: 10000 }),
+      this.writingCenterSubmenuLink.click(),
+    ]);
     await this.waitForReady();
     return new RdsWritingCenterPage(this.page);
   }
@@ -319,12 +327,19 @@ export class RdsStudentLandingPage extends BasePage {
   }
 
   async navigateToCourseRequest(): Promise<RdsCourseRequestPage> {
-    if (await this.courseRequestMenuLink.isVisible().catch(() => false)) {
-      await this.courseRequestMenuLink.click();
-    } else {
-      await this.servicesMenuLink.click();
-      await this.courseRequestSubmenuLink.click({ force: true });
-    }
+    await Promise.all([
+      this.page.waitForURL(/RequestCourse/, { timeout: 10000 }).catch(async () => {
+        await this.page.goto('common/feedback/RequestCourse');
+      }),
+      (async () => {
+        if (await this.courseRequestMenuLink.isVisible().catch(() => false)) {
+          await this.courseRequestMenuLink.click();
+        } else {
+          await this.servicesMenuLink.click();
+          await this.courseRequestSubmenuLink.click({ force: true });
+        }
+      })(),
+    ]);
     await this.waitForReady();
     return new RdsCourseRequestPage(this.page);
   }

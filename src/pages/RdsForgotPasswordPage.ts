@@ -13,7 +13,10 @@ export class RdsForgotPasswordPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.pageHeading = page.getByRole('heading', { name: /Forgot Your Password/i });
+    this.pageHeading = page
+      .getByRole('heading', { name: /Forgot Your Password/i })
+      .or(page.getByText(/Forgot Your Password/i))
+      .first();
     this.usernameInput = page.getByRole('textbox', { name: /enter your username/i });
     this.backLink = page.getByRole('link', { name: 'BACK' });
     this.nextButton = page.getByRole('button', { name: /next/i });

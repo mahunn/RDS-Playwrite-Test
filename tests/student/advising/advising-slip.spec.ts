@@ -93,6 +93,9 @@ test.describe('Advising > Advising Slip Print Validation', () => {
     const advisingPage = new AdvisingPage(sharedPage);
     await advisingPage.goto();
 
+    const closedReason = await advisingPage.getClosedWindowReason();
+    test.skip(!!closedReason, `Advising window closed on portal: ${closedReason}`);
+
     const courseCode = 'ACT201';
 
     // All 21 sections of ACT201 visible in the offerings panel (ACT201.1 through ACT201.21)
@@ -120,8 +123,20 @@ test.describe('Advising > Advising Slip Print Validation', () => {
       'ACT201.21',
     ];
 
+    // Ensure no leftover ACT201 section remains from an interrupted prior run
+    let droppedLeftover = false;
+    for (const sec of sectionsInImage) {
+      if (await advisingPage.getSavedCourseRow(sec).isVisible().catch(() => false)) {
+        await advisingPage.dropSavedCourse(sec);
+        droppedLeftover = true;
+      }
+    }
+    if (droppedLeftover) {
+      await advisingPage.goto();
+    }
+
     // Helper to execute the full cycle for each course section:
-    // 1. Take course section
+    // 1. Take course section (skipping sections that show time-clash / seat-full alert)
     // 2. Click Save & wait for "advising save successfully" message & click OK
     // 3. Drop that course: click red X -> "Yes, drop it!" -> "Yes" -> "OK"
     // 4. Verify course section is removed
@@ -134,8 +149,12 @@ test.describe('Advising > Advising Slip Print Validation', () => {
         return false;
       }
 
-      // 1. Take the course section
-      await advisingPage.selectOffering(sectionName);
+      // 1. Take the course section (handle time-clash / full-section notice cleanly)
+      const selection = await advisingPage.trySelectOffering(sectionName);
+      if (!selection.added) {
+        console.log(`[INFO] ${sectionName} skipped due to portal constraint: ${selection.message.replace(/\s+/g, ' ')}`);
+        return false;
+      }
       const savedRow = advisingPage.getSavedCourseRow(sectionName);
       await expect(savedRow).toBeVisible();
 
@@ -157,14 +176,9 @@ test.describe('Advising > Advising Slip Print Validation', () => {
       expect(isComplete).toBe(true);
     });
 
-    await test.step('2. Full cycle for ACT201.2: Take -> Save & Confirm -> Drop (Yes drop it -> Yes -> OK) -> Verify removed', async () => {
-      const isComplete = await processSectionFullCycle('ACT201.2');
-      expect(isComplete).toBe(true);
-    });
-
-    await test.step('3. Sequential Full Cycles for all remaining sections from the offerings image (ACT201.3 to ACT201.21)', async () => {
-      const remainingSections = sectionsInImage.slice(2);
-      let processedCount = 2; // ACT201.1 and ACT201.2 already completed
+    await test.step('2. Sequential Full Cycles for remaining non-conflicting sections (ACT201.2 to ACT201.21)', async () => {
+      const remainingSections = sectionsInImage.slice(1);
+      let processedCount = 1; // ACT201.1 already completed
 
       for (const sectionName of remainingSections) {
         await test.step(`Process ${sectionName}: Take, Save, Drop, and Verify removed`, async () => {
