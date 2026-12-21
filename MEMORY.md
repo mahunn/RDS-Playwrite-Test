@@ -128,6 +128,7 @@ tests/student/
    - `tests/student/course-request/course-request.spec.ts`: `navigateToCourseRequest` falls back to `common/feedback/RequestCourse`, accepting either requested-courses heading or pre-advised notice.
    - `tests/student/faculty-evaluation/faculty-evaluation.spec.ts`: match dynamic evaluation schedule date range (`DD-Mon-YYYY to DD-Mon-YYYY`) instead of hardcoded dates.
    - `tests/student/home/student-home.spec.ts`: closed advising check accepts `Student Advising is not yet enabled.` or `Your Advising Time is over` in addition to `You are not eligible to advise`.
+   - `RdsStudentLandingPage.navigateToWritingCenter`: wait for `writingCenterSubmenuLink` visibility and `/writing-centers/` navigation instead of `{ force: true }` clicking while Services accordion is still closed.
 5. **Known Server-Side Blockers on `http://10.102.11.101:9090/` (Assertions Kept Strict):**
    - `tests/student/service/car-parking.spec.ts`: `POST common/service/carParkingNewRequest` redirects to `carParkingRequestDashboard` with `"No application found"` without persisting the submitted row. Keep `expect(createdRow).toBeVisible()` intact so the server bug stays visible.
    - `tests/faculty/` & `tests/chairman/`: `sva` and `chair.ece` prompt for a `2FA Code` (`#twofa`) on `common/login/preLogin` with no TOTP secret in test data.

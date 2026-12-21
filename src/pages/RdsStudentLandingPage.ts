@@ -293,8 +293,16 @@ export class RdsStudentLandingPage extends BasePage {
   }
 
   async navigateToWritingCenter(): Promise<RdsWritingCenterPage> {
-    await this.servicesMenuLink.click();
-    await this.writingCenterSubmenuLink.click({ force: true });
+    if (!(await this.writingCenterSubmenuLink.isVisible().catch(() => false))) {
+      await this.servicesMenuLink.click();
+      await this.writingCenterSubmenuLink.waitFor({ state: 'visible', timeout: 5000 }).catch(async () => {
+        await this.servicesMenuLink.click();
+      });
+    }
+    await Promise.all([
+      this.page.waitForURL(/writing-centers/, { timeout: 10000 }),
+      this.writingCenterSubmenuLink.click(),
+    ]);
     await this.waitForReady();
     return new RdsWritingCenterPage(this.page);
   }
